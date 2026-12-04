@@ -3,26 +3,43 @@
 // the browser talks to same-origin /api/v1/** and Nitro forwards to space-booking-api
 // with the access token from an httpOnly cookie. See docs/ARCHITECTURE.md.
 export default defineNuxtConfig({
-  compatibilityDate: '2026-12-01',
+
+  modules: ['@nuxt/ui', '@nuxt/eslint'],
+
+  // /dev/* are living design references (app/pages/dev); never ship them.
+  $production: {
+    hooks: {
+      'pages:extend'(pages) {
+        for (let i = pages.length - 1; i >= 0; i--) {
+          if (pages[i]!.path.startsWith('/dev')) pages.splice(i, 1)
+        }
+      },
+    },
+  },
 
   // Authenticated app: no SEO surface, and live clocks / countdowns would
   // mismatch on hydration. Nitro still runs (BFF routes in server/).
   ssr: false,
 
-  modules: ['@nuxt/ui', '@nuxt/eslint'],
+  devtools: { enabled: false },
+
+  app: {
+    head: {
+      title: 'Space Booking',
+      htmlAttrs: { lang: 'en' },
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'theme-color', content: '#FFFFFF' },
+      ],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    },
+  },
 
   css: ['~/assets/css/main.css'],
-
-  devtools: { enabled: false },
 
   // Geist is self-hosted from @fontsource-variable (no font CDN at runtime or build).
   // Colour mode is not user-selectable: member layout is light, staff layout sets html.dark.
   ui: { fonts: false, colorMode: false },
-
-  icon: {
-    // Bundle the icons the app uses so they render on first paint.
-    clientBundle: { scan: true, sizeLimitKb: 512 },
-  },
 
   runtimeConfig: {
     /** `live` forwards to space-booking-api; `mock` answers from server/mock (development only). */
@@ -38,22 +55,16 @@ export default defineNuxtConfig({
 
   // The API listens on 3000 by default; keep the web app off that port.
   devServer: { port: 3100 },
-
-  app: {
-    head: {
-      title: 'Space Booking',
-      htmlAttrs: { lang: 'en' },
-      meta: [
-        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'theme-color', content: '#FFFFFF' },
-      ],
-      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
-    },
-  },
+  compatibilityDate: '2026-12-01',
 
   typescript: { strict: true },
 
   eslint: {
     config: { stylistic: true },
+  },
+
+  icon: {
+    // Bundle the icons the app uses so they render on first paint.
+    clientBundle: { scan: true, sizeLimitKb: 512 },
   },
 })
