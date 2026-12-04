@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept A — Wayfinding</title>
+{{stroke:1.75}}
+<style>
+{{fonts:Geist,Geist Mono}}
+/*
+  Concept A — Wayfinding
+  Quiet precision. Type, space and hairlines carry the hierarchy; colour only marks state.
+  Member app: light, airy, one decision per row. Admin console: dark, dense, grouped by what needs doing.
+*/
+:root {
+  --ink: #0A0A0A; --ink-2: #525252; --ink-3: #8F8F8F; --ink-4: #B8B8B8;
+  --line: #EBEBEB; --line-2: #D9D9D9; --sub: #FAFAFA; --white: #FFFFFF;
+  --blue: #2F6FEB; --green: #18995A; --red: #E5484D; --amber: #C57A00;
+  --n-bg: #0B0B0C; --n-side: #0E0E10; --n-panel: #111114; --n-line: #1E1E22; --n-line-2: #2A2A30;
+  --n-row: #16161A; --n-sel: #1C1C22; --n-text: #EDEDEF; --n-2: #A1A1A8; --n-3: #6C6C73;
+  --n-blue: #6A9EFF; --n-green: #3DD68C; --n-red: #FF6B70; --n-amber: #FFB224;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #CFCFCF; padding: 96px; font-family: 'Geist', system-ui, sans-serif; color: var(--ink);
+  -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; gap: 96px; align-items: flex-start;
+}
+.row-boards { display: flex; gap: 64px; align-items: flex-start; }
+.artboard { position: relative; overflow: hidden; background: var(--white); flex: none; }
+.mono { font-family: 'Geist Mono', ui-monospace, monospace; font-feature-settings: "zero" 0; }
+.num { font-variant-numeric: tabular-nums; }
+.ic { display: block; flex: none; }
+p, h1, h2, h3, dl, dd, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+
+/* ── Shared member chrome ─────────────────────────────── */
+.m-head { height: 56px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 40px; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+.brand-mark { width: 22px; height: 22px; border-radius: 5px; background: var(--ink); color: #fff; display: grid; place-items: center; }
+.m-nav { display: flex; gap: 28px; font-size: 14px; font-weight: 500; color: var(--ink-3); }
+.m-nav .on { color: var(--ink); }
+.m-head-r { margin-left: auto; display: flex; align-items: center; gap: 20px; color: var(--ink-2); }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #EFEFEF; color: var(--ink-2); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+
+/* ── Seat tiles ───────────────────────────────────────── */
+.seats { display: grid; gap: 8px; }
+.seat { position: relative; width: 56px; height: 56px; border-radius: 6px; border: 1px solid var(--line-2); background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; overflow: hidden; }
+.seat .lb { font-family: 'Geist Mono', monospace; font-size: 15px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+.seat .ft { display: flex; gap: 3px; color: var(--ink-3); height: 11px; }
+.seat.sel { background: var(--ink); border-color: var(--ink); color: #fff; }
+.seat.sel .ft { color: #9A9A9A; }
+.seat.busy { background: #F5F5F5; border-color: #F5F5F5; color: var(--ink-4); }
+.seat.busy .ft { color: #CFCFCF; }
+.seat.busy svg.hatch { position: absolute; inset: 0; }
+.seat.off { border-style: dashed; color: var(--ink-4); background: #fff; }
+.seat.hover { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+
+/* ── Board 1: member desktop ─────────────────────────── */
+.md { width: 1440px; height: 920px; }
+.md-main { width: 1200px; margin: 0 auto; padding-top: 36px; }
+.crumb { font-size: 13px; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
+.crumb span:last-child { color: var(--ink-2); }
+.title-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 14px; }
+.h1 { font-size: 44px; line-height: 48px; font-weight: 600; letter-spacing: -0.035em; }
+.meta { margin-top: 12px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+.sep { color: var(--ink-4); }
+.title-aside { text-align: right; font-size: 13px; color: var(--ink-3); line-height: 20px; }
+.title-aside b { color: var(--ink); font-weight: 500; }
+
+.timebar { margin-top: 32px; border: 1px solid var(--line-2); border-radius: 8px; display: grid; grid-template-columns: auto 160px 220px 1fr; height: 76px; }
+.tb-cell { padding: 0 20px; display: flex; flex-direction: column; justify-content: center; border-left: 1px solid var(--line); }
+.tb-cell:first-child { border-left: 0; padding: 0 10px; flex-direction: row; align-items: center; gap: 2px; }
+.tb-label { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+.tb-val { font-size: 17px; font-weight: 500; display: flex; align-items: center; gap: 8px; letter-spacing: -0.01em; }
+.tb-val .ic { color: var(--ink-3); }
+.tb-sub { color: var(--ink-3); font-weight: 400; font-size: 14px; }
+.day { width: 62px; height: 56px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.day .w { font-size: 12px; color: var(--ink-3); }
+.day .d { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+.day.on { background: var(--ink); color: #fff; }
+.day.on .w { color: #A3A3A3; }
+.day.closed .d { color: var(--ink-4); text-decoration: line-through; text-decoration-thickness: 1px; }
+.day.closed .w { color: var(--ink-4); }
+.tb-result { text-align: right; align-items: flex-end; }
+.tb-result .big { font-size: 17px; font-weight: 600; }
+.tb-result .big em { font-style: normal; color: var(--green); }
+
+.plan-head { margin-top: 36px; display: flex; align-items: baseline; justify-content: space-between; }
+.h2 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.h2 small { font-size: 14px; color: var(--ink-3); font-weight: 400; letter-spacing: 0; margin-left: 10px; }
+.legend { display: flex; gap: 20px; font-size: 13px; color: var(--ink-2); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line-2); display: inline-block; }
+.sw.sel { background: var(--ink); border-color: var(--ink); }
+.sw.busy { background: #EDEDED; border-color: #EDEDED; }
+.sw.off { border-style: dashed; }
+.toggle { height: 30px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; }
+
+.plan { margin-top: 16px; border: 1px solid var(--line-2); border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr 1fr; overflow: hidden; }
+.room { padding: 20px 24px 24px; border-left: 1px solid var(--line); position: relative; }
+.room:first-child { border-left: 0; }
+.room-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.room-note { font-size: 13px; color: var(--ink-3); margin-top: 2px; margin-bottom: 18px; }
+.room .seats { grid-template-columns: repeat(6, 56px); }
+.room.g .seats { grid-template-columns: repeat(4, 56px); column-gap: 8px; }
+.room-count { position: absolute; top: 20px; right: 24px; font-size: 13px; color: var(--ink-3); }
+.window-line { margin-top: 18px; height: 6px; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); position: relative; }
+.window-cap { margin-top: 6px; font-size: 12px; color: var(--ink-3); }
+.tip { position: absolute; z-index: 3; background: var(--ink); color: #fff; border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 17px; width: 188px; }
+.tip b { font-weight: 500; }
+.tip .mono { color: #A3A3A3; }
+.tip::after { content: ""; position: absolute; left: 22px; top: -4px; width: 8px; height: 8px; background: var(--ink); transform: rotate(45deg); }
+
+.facts { margin-top: 28px; display: grid; grid-template-columns: 1.1fr 1fr 1fr; border-top: 1px solid var(--line); }
+.fact { padding: 18px 24px 0 0; font-size: 13px; line-height: 21px; color: var(--ink-2); }
+.fact + .fact { padding-left: 24px; border-left: 1px solid var(--line); }
+.fact h3 { font-size: 13px; color: var(--ink); font-weight: 600; margin-bottom: 6px; }
+.fact .hr { display: flex; justify-content: space-between; max-width: 260px; }
+.fact .hr.today { color: var(--ink); font-weight: 500; }
+
+.dock { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: var(--ink); color: #fff; display: flex; align-items: center; padding: 0 120px; gap: 40px; }
+.dock-sel .mono { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
+.dock-sel p { font-size: 13px; color: #A3A3A3; margin-top: 2px; }
+.dock-rule { width: 1px; height: 36px; background: #2A2A2A; }
+.dock-facts { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #BDBDBD; }
+.dock-facts span { display: inline-flex; gap: 8px; align-items: center; }
+.btn-light { margin-left: auto; height: 44px; padding: 0 18px 0 20px; border-radius: 7px; background: #fff; color: var(--ink); font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 10px; }
+
+/* ── Phones ───────────────────────────────────────────── */
+.phone { width: 390px; height: 844px; border-radius: 0; }
+.statusbar { height: 50px; padding: 0 28px 0 34px; display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.sb-r { display: flex; gap: 6px; align-items: center; }
+.ph-nav { height: 44px; display: flex; align-items: center; padding: 0 16px; gap: 6px; font-size: 16px; color: var(--ink); }
+.ph-nav .back { display: inline-flex; align-items: center; gap: 2px; color: var(--ink-2); font-size: 15px; }
+.ph-nav .nr { margin-left: auto; color: var(--ink-2); }
+.ph-pad { padding: 0 20px; }
+.ph-title { font-size: 26px; line-height: 30px; font-weight: 600; letter-spacing: -0.03em; }
+.ph-sub { font-size: 14px; color: var(--ink-2); margin-top: 4px; display: flex; gap: 8px; align-items: center; }
+.ph-time { margin: 18px 20px 0; display: grid; grid-template-columns: 1.2fr 1fr .8fr; border: 1px solid var(--line-2); border-radius: 8px; height: 58px; }
+.ph-time > div { padding: 0 12px; display: flex; flex-direction: column; justify-content: center; border-left: 1px solid var(--line); }
+.ph-time > div:first-child { border-left: 0; }
+.ph-time .tb-label { font-size: 11px; margin-bottom: 2px; }
+.ph-time .v { font-size: 15px; font-weight: 500; }
+.ph-free { margin: 12px 20px 0; display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); }
+.ph-free b { color: var(--green); font-weight: 600; }
+.ph-zone { margin-top: 18px; padding: 16px 20px 0; border-top: 1px solid var(--line); }
+.ph-zone .room-name { display: flex; justify-content: space-between; }
+.ph-zone .room-name span { font-weight: 400; color: var(--ink-3); font-size: 13px; }
+.ph-zone .room-note { margin-bottom: 12px; }
+.ph-zone .seats { grid-template-columns: repeat(6, 52px); gap: 6px; }
+.ph-zone .seat { width: 52px; height: 52px; }
+.ph-dock { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); color: #fff; padding: 14px 20px 34px; }
+.ph-dock-row { display: flex; align-items: center; gap: 12px; }
+.ph-dock .mono { font-size: 18px; font-weight: 500; }
+.ph-dock p { font-size: 12px; color: #A3A3A3; margin-top: 2px; }
+.ph-dock .btn-light { height: 44px; font-size: 15px; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; border-radius: 3px; margin-left: -67px; }
+
+.pass-top { padding: 8px 20px 0; }
+.pass-day { font-size: 13px; color: var(--ink-3); }
+.pass-place { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; }
+.pass-addr { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+.pass-big { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.pass-big .lab { font-size: 12px; color: var(--ink-3); }
+.pass-seat { font-family: 'Geist Mono', monospace; font-size: 84px; line-height: 76px; font-weight: 500; letter-spacing: -0.06em; margin-left: -4px; }
+.pass-when { text-align: right; }
+.pass-when .mono { font-size: 22px; font-weight: 500; letter-spacing: -0.03em; }
+.pass-when p { font-size: 13px; color: var(--ink-3); }
+.pass-when p.mono { color: var(--ink); }
+.ci { padding: 16px 20px 0; }
+.ci-row { display: flex; justify-content: space-between; align-items: baseline; }
+.ci-state { display: flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 600; }
+.ci-left { font-size: 15px; font-weight: 500; }
+.ci-sub { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+.bar { height: 3px; background: var(--line); border-radius: 2px; margin-top: 12px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--blue); border-radius: 2px; }
+.qr-wrap { margin: 16px auto 0; width: 214px; padding: 12px; border: 1px solid var(--line-2); border-radius: 10px; }
+.qr { display: block; }
+.qr-cap { text-align: center; font-size: 13px; line-height: 19px; color: var(--ink-2); margin: 12px auto 0; width: 290px; }
+.ph-actions { margin: 16px 20px 0; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.btn-o { height: 40px; border: 1px solid var(--line-2); border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--ink); }
+.btn-o.dis { color: var(--ink-4); border-color: var(--line); }
+.ph-note { margin: 8px 20px 0; font-size: 12px; color: var(--ink-3); }
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; border-top: 1px solid var(--line); background: #fff; display: grid; grid-template-columns: repeat(4, 1fr); padding-top: 8px; }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--ink-4); }
+.tab.on { color: var(--ink); }
+
+/* ── Board: admin (dark) ──────────────────────────────── */
+.adm { width: 1440px; height: 960px; background: var(--n-bg); color: var(--n-text); display: grid; grid-template-columns: 232px 1fr 440px; font-size: 13px; }
+.side { background: var(--n-side); border-right: 1px solid var(--n-line); padding: 12px 10px; display: flex; flex-direction: column; }
+.ws { display: flex; align-items: center; gap: 9px; padding: 6px 8px; font-weight: 600; }
+.ws-mark { width: 20px; height: 20px; border-radius: 5px; background: var(--n-text); color: var(--n-bg); display: grid; place-items: center; }
+.ws .ic:last-child { margin-left: auto; color: var(--n-3); }
+.search { margin: 10px 0 14px; height: 30px; border: 1px solid var(--n-line-2); border-radius: 6px; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--n-3); }
+.kbd { margin-left: auto; font-size: 11px; color: var(--n-3); border: 1px solid var(--n-line-2); border-radius: 4px; padding: 0 4px; line-height: 16px; }
+.nav-l { font-size: 11px; color: var(--n-3); padding: 14px 8px 6px; }
+.nav-i { height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 8px; border-radius: 6px; color: var(--n-2); }
+.nav-i.on { background: var(--n-sel); color: var(--n-text); }
+.nav-i .cnt { margin-left: auto; font-size: 12px; color: var(--n-red); }
+.me { margin-top: auto; display: flex; align-items: center; gap: 9px; padding: 8px; border-top: 1px solid var(--n-line); padding-top: 12px; }
+.av-d { width: 24px; height: 24px; border-radius: 50%; background: #26262C; color: var(--n-2); font-size: 10px; font-weight: 600; display: grid; place-items: center; flex: none; }
+.me p { font-size: 13px; line-height: 16px; }
+.me small { color: var(--n-3); font-size: 12px; }
+
+.work { display: flex; flex-direction: column; min-width: 0; }
+.w-head { height: 48px; border-bottom: 1px solid var(--n-line); display: flex; align-items: center; padding: 0 16px; gap: 6px; }
+.w-title { font-weight: 600; margin-right: 10px; }
+.vtab { height: 26px; padding: 0 9px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--n-2); }
+.vtab.on { background: var(--n-sel); color: var(--n-text); }
+.vtab b { font-weight: 500; color: var(--n-red); }
+.w-head-r { margin-left: auto; display: flex; gap: 6px; }
+.btn-d { height: 28px; padding: 0 10px; border: 1px solid var(--n-line-2); border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--n-2); }
+.w-filter { height: 40px; border-bottom: 1px solid var(--n-line); display: flex; align-items: center; padding: 0 16px; gap: 6px; }
+.chip-d { height: 24px; padding: 0 8px; border: 1px solid var(--n-line-2); border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--n-2); font-size: 12px; }
+.chip-d b { color: var(--n-text); font-weight: 500; }
+.w-filter .total { margin-left: auto; color: var(--n-3); font-size: 12px; }
+.grp { height: 34px; background: #121215; border-bottom: 1px solid var(--n-line); display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--n-text); font-weight: 500; }
+.grp .c { color: var(--n-3); font-weight: 400; }
+.grp .ic { color: var(--n-3); }
+.grp.closed { color: var(--n-2); }
+.r { height: 38px; display: grid; grid-template-columns: 22px 46px 222px 156px 104px 1fr 44px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--n-line); color: var(--n-2); white-space: nowrap; }
+.r.sel { background: var(--n-sel); box-shadow: inset 2px 0 0 var(--n-text); }
+.r .seat-c { color: var(--n-text); font-family: 'Geist Mono', monospace; font-weight: 500; font-size: 13px; }
+.r .who { display: flex; align-items: center; gap: 8px; color: var(--n-text); overflow: hidden; }
+.r .av-d { width: 20px; height: 20px; font-size: 9px; }
+.r .t { font-family: 'Geist Mono', monospace; font-size: 12.5px; color: var(--n-text); }
+.r .note { overflow: hidden; text-overflow: ellipsis; }
+.r .ago { text-align: right; color: var(--n-3); font-size: 12px; }
+.st-red { color: var(--n-red); } .st-green { color: var(--n-green); } .st-blue { color: var(--n-blue); } .st-amber { color: var(--n-amber); }
+.sdot { width: 8px; height: 8px; border-radius: 50%; }
+.ring { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid; }
+
+.panel { background: var(--n-panel); border-left: 1px solid var(--n-line); display: flex; flex-direction: column; }
+.p-head { height: 48px; border-bottom: 1px solid var(--n-line); display: flex; align-items: center; padding: 0 16px; gap: 8px; color: var(--n-3); font-size: 12px; }
+.p-head .ic-btn { margin-left: auto; display: flex; gap: 14px; color: var(--n-2); }
+.p-body { padding: 20px 20px 0; }
+.p-title { display: flex; align-items: baseline; gap: 10px; }
+.p-title .mono { font-size: 26px; font-weight: 500; letter-spacing: -0.04em; }
+.p-title span { color: var(--n-2); font-size: 14px; }
+.p-alert { margin-top: 16px; border: 1px solid rgba(255,107,112,.28); background: rgba(255,107,112,.07); border-radius: 8px; padding: 12px 14px; }
+.p-alert .h { display: flex; gap: 8px; align-items: center; color: var(--n-red); font-weight: 600; font-size: 13px; }
+.p-alert p { color: var(--n-2); margin-top: 4px; line-height: 19px; }
+.p-acts { display: flex; gap: 8px; margin-top: 12px; }
+.btn-w { height: 30px; padding: 0 12px; border-radius: 6px; background: var(--n-text); color: var(--n-bg); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.props { margin-top: 20px; }
+.prop { height: 32px; display: grid; grid-template-columns: 112px 1fr; align-items: center; }
+.prop dt { color: var(--n-3); }
+.prop dd { color: var(--n-text); display: flex; align-items: center; gap: 8px; }
+.prop dd .mono { font-size: 12.5px; }
+.p-sec { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--n-line); }
+.p-sec h3 { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+.tl li { position: relative; padding-left: 26px; padding-bottom: 14px; color: var(--n-2); line-height: 18px; }
+.tl li::before { content: ""; position: absolute; left: 7px; top: 18px; bottom: -2px; width: 1px; background: var(--n-line-2); }
+.tl li:last-child::before { display: none; }
+.tl .ic { position: absolute; left: 0; top: 1px; color: var(--n-3); }
+.tl b { color: var(--n-text); font-weight: 500; }
+.tl .when { display: block; font-family: 'Geist Mono', monospace; font-size: 11.5px; color: var(--n-3); }
+
+/* ── Foundations ──────────────────────────────────────── */
+.fd { width: 1440px; height: 1220px; padding: 72px 80px; }
+.fd-top { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; padding-bottom: 48px; border-bottom: 1px solid var(--line); }
+.fd-kicker { font-size: 14px; color: var(--ink-3); }
+.fd-name { font-size: 64px; line-height: 64px; font-weight: 600; letter-spacing: -0.045em; margin-top: 10px; }
+.fd-lede { font-size: 20px; line-height: 30px; color: var(--ink-2); margin-top: 20px; letter-spacing: -0.01em; }
+.fd-princ { display: grid; gap: 22px; padding-top: 8px; }
+.fd-princ h3 { font-size: 15px; font-weight: 600; }
+.fd-princ p { font-size: 15px; line-height: 23px; color: var(--ink-2); margin-top: 4px; }
+.fd-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 80px; margin-top: 44px; }
+.fd-h { font-size: 13px; font-weight: 600; margin-bottom: 16px; display: flex; justify-content: space-between; }
+.fd-h span { color: var(--ink-3); font-weight: 400; }
+.ts-row { display: grid; grid-template-columns: 150px 1fr; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line); }
+.ts-row .k { font-size: 12px; color: var(--ink-3); line-height: 17px; }
+.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.swc { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.swc i { display: block; height: 52px; border-radius: 6px; margin-bottom: 8px; border: 1px solid rgba(0,0,0,.06); }
+.swc b { display: block; color: var(--ink); font-weight: 500; }
+.status-tbl { margin-top: 28px; width: 100%; border-collapse: collapse; font-size: 13px; }
+.status-tbl th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: 12px; padding: 0 0 8px; }
+.status-tbl td { padding: 9px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+.status-tbl td:first-child { color: var(--ink); }
+.st { display: inline-flex; align-items: center; gap: 8px; }
+.dark-chip { display: inline-flex; align-items: center; gap: 7px; background: var(--n-bg); color: var(--n-2); border-radius: 5px; padding: 2px 8px; font-size: 12px; }
+.fd-cmp { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+.fd-cmp .cap { font-size: 12px; color: var(--ink-3); margin-top: 8px; text-align: center; }
+.btns { display: flex; gap: 10px; align-items: center; margin-top: 28px; }
+.btn-ink { height: 40px; padding: 0 16px; border-radius: 7px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+.btn-ghost { height: 40px; padding: 0 12px; border-radius: 7px; color: var(--ink-2); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; }
+.btn-red { height: 40px; padding: 0 16px; border-radius: 7px; border: 1px solid #F3C4C6; color: var(--red); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; }
+.field { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field label { font-size: 13px; font-weight: 500; display: block; margin-bottom: 6px; }
+.inp { height: 40px; border: 1px solid var(--line-2); border-radius: 7px; display: flex; align-items: center; padding: 0 12px; font-size: 14px; gap: 8px; }
+.inp.focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(10,10,10,.08); }
+.inp .ic { color: var(--ink-3); margin-left: auto; }
+.help { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+.help.err { color: var(--red); }
+.space-row { display: flex; align-items: flex-end; gap: 14px; margin-top: 28px; }
+.space-row div { text-align: center; font-size: 11px; color: var(--ink-3); }
+.space-row i { display: block; background: #E6E6E6; margin: 0 auto 6px; }
+</style>
+</head>
+<body>
+
+<!-- ════════ Foundations ════════ -->
+<section class="artboard fd" data-name="A · Foundations">
+  <div class="fd-top">
+    <div>
+      <p class="fd-kicker">Concept A</p>
+      <h1 class="fd-name">Wayfinding</h1>
+      <p class="fd-lede">Quiet precision, like good signage in a library. Type, space and hairlines carry the hierarchy. Colour appears only when something has a state: a seat that is taken, a checkout that is overdue.</p>
+    </div>
+    <div class="fd-princ">
+      <div><h3>Lines, not boxes</h3><p>Sections are separated by 1 px hairlines and whitespace. No cards, no shadows. The seat plan is the only drawn object, and it is drawn like a plan.</p></div>
+      <div><h3>Monochrome until it matters</h3><p>Ink and greys do all the structural work. Blue, green, amber and red are reserved for booking state and used the same way in both apps.</p></div>
+      <div><h3>Two rooms, one building</h3><p>Members get a light, spacious app with one decision per row. Staff get a dark, dense console grouped by what needs doing now. Same typeface, same words, same states.</p></div>
+    </div>
+  </div>
+
+  <div class="fd-grid">
+    <div>
+      <p class="fd-h">Type <span>Geist · Geist Mono for seats, times and ids</span></p>
+      <div class="ts-row"><p class="k">Display<br>44 / 48 · 600 · −3.5%</p><p style="font-size:44px;line-height:48px;font-weight:600;letter-spacing:-.035em">Central Library</p></div>
+      <div class="ts-row"><p class="k">Title<br>20 / 28 · 600 · −2%</p><p style="font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.02em">Choose up to 2 seats</p></div>
+      <div class="ts-row"><p class="k">Body<br>15 / 24 · 400</p><p style="font-size:15px;line-height:24px;color:var(--ink-2)">Check in at the desk from 15 minutes before your start.</p></div>
+      <div class="ts-row"><p class="k">Console<br>13 / 20 · 400</p><p style="font-size:13px;line-height:20px;color:var(--ink-2)">Visal Chhun · Orussey Night Desk · checked in 16:13 with QR</p></div>
+      <div class="ts-row"><p class="k">Seat &amp; time<br>Mono 14–84 · 500</p><p class="mono" style="font-size:28px;font-weight:500;letter-spacing:-.04em">W2 · 14:00–16:00</p></div>
+
+      <p class="fd-h" style="margin-top:36px">Seat states <span>56 × 56 · radius 6</span></p>
+      <div class="fd-cmp">
+        <div><div class="seat"><span class="lb">W4</span></div><p class="cap">Free</p></div>
+        <div><div class="seat hover"><span class="lb">W4</span></div><p class="cap">Hover</p></div>
+        <div><div class="seat sel"><span class="lb">W2</span></div><p class="cap">Selected</p></div>
+        <div><div class="seat busy"><span class="lb">W1</span></div><p class="cap">Booked</p></div>
+        <div><div class="seat off"><span class="lb">Q7</span><span class="ft">{{i:wrench:10}}</span></div><p class="cap">Out of service</p></div>
+      </div>
+      <div class="btns">
+        <span class="btn-ink">Reserve 2 seats {{i:arrow-right:16}}</span>
+        <span class="btn-o" style="padding:0 14px">Change time</span>
+        <span class="btn-ghost">Cancel</span>
+        <span class="btn-red">Cancel booking</span>
+      </div>
+      <div class="field">
+        <div><label>Email</label><div class="inp focus">dara.sok@example.com</div><p class="help">We send sign-in codes here.</p></div>
+        <div><label>Start</label><div class="inp"><span class="mono">14:00</span>{{i:chevron-down:16}}</div><p class="help err">Start must be on a 30-minute boundary.</p></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="fd-h">Colour <span>neutrals carry structure</span></p>
+      <div class="swatches">
+        <div class="swc"><i style="background:#0A0A0A"></i><b>Ink</b>#0A0A0A</div>
+        <div class="swc"><i style="background:#525252"></i><b>Ink 2</b>#525252</div>
+        <div class="swc"><i style="background:#8F8F8F"></i><b>Ink 3</b>#8F8F8F</div>
+        <div class="swc"><i style="background:#D9D9D9"></i><b>Line strong</b>#D9D9D9</div>
+        <div class="swc"><i style="background:#EBEBEB"></i><b>Line</b>#EBEBEB</div>
+        <div class="swc"><i style="background:#FFFFFF"></i><b>Paper</b>#FFFFFF</div>
+      </div>
+      <div class="swatches" style="margin-top:14px">
+        <div class="swc"><i style="background:#0B0B0C"></i><b>Night</b>#0B0B0C</div>
+        <div class="swc"><i style="background:#111114"></i><b>Panel</b>#111114</div>
+        <div class="swc"><i style="background:#1C1C22"></i><b>Selected</b>#1C1C22</div>
+        <div class="swc"><i style="background:#2A2A30"></i><b>Night line</b>#2A2A30</div>
+        <div class="swc"><i style="background:#A1A1A8"></i><b>Night text 2</b>#A1A1A8</div>
+        <div class="swc"><i style="background:#EDEDEF"></i><b>Night text</b>#EDEDEF</div>
+      </div>
+      <table class="status-tbl">
+        <thead><tr><th>State</th><th>Member sees</th><th>Staff see</th><th>Colour</th></tr></thead>
+        <tbody>
+          <tr><td>PENDING</td><td><span class="st"><i class="dot" style="background:var(--blue)"></i>Reserved</span></td><td><span class="dark-chip"><i class="ring" style="border-color:var(--n-blue)"></i>Reserved</span></td><td>Blue #2F6FEB</td></tr>
+          <tr><td>CHECKED_IN</td><td><span class="st"><i class="dot" style="background:var(--green)"></i>In your seat</span></td><td><span class="dark-chip"><i class="sdot" style="background:var(--n-green)"></i>Checked in</span></td><td>Green #18995A</td></tr>
+          <tr><td>CHECKOUT_OVERDUE</td><td><span class="st"><i class="dot" style="background:var(--red)"></i>Check out now</span></td><td><span class="dark-chip"><i class="sdot" style="background:var(--n-red)"></i>Overdue</span></td><td>Red #E5484D</td></tr>
+          <tr><td>EXPIRED</td><td><span class="st"><i class="dot" style="background:var(--amber)"></i>Missed</span></td><td><span class="dark-chip"><i class="sdot" style="background:var(--n-amber)"></i>No-show</span></td><td>Amber #C57A00</td></tr>
+          <tr><td>COMPLETED</td><td><span class="st"><i class="dot" style="background:var(--ink-4)"></i>Completed</span></td><td><span class="dark-chip">{{i:check:12}}Completed</span></td><td>Ink 3</td></tr>
+          <tr><td>CANCELLED</td><td><span class="st"><i class="dot" style="background:var(--ink-4)"></i>Cancelled</span></td><td><span class="dark-chip">{{i:ban:12}}Cancelled</span></td><td>Ink 3</td></tr>
+        </tbody>
+      </table>
+      <p class="fd-h" style="margin-top:32px">Spacing &amp; radius <span>4 px grid · radius 6 controls, 8 containers</span></p>
+      <div class="space-row">
+        <div><i style="width:4px;height:4px"></i>4</div><div><i style="width:8px;height:8px"></i>8</div><div><i style="width:12px;height:12px"></i>12</div>
+        <div><i style="width:16px;height:16px"></i>16</div><div><i style="width:24px;height:24px"></i>24</div><div><i style="width:32px;height:32px"></i>32</div>
+        <div><i style="width:48px;height:48px"></i>48</div><div><i style="width:64px;height:64px"></i>64</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ Member · desktop · choose a seat ════════ -->
+<section class="artboard md" data-name="A · Member · Choose a seat · Desktop">
+  <header class="m-head">
+    <div class="brand"><span class="brand-mark">{{i:armchair:13}}</span>Space Booking</div>
+    <nav class="m-nav"><span class="on">Find a seat</span><span>My bookings</span><span>Alerts</span></nav>
+    <div class="m-head-r">{{i:bell:18}}<span class="avatar">DS</span></div>
+  </header>
+  <main class="md-main">
+    <p class="crumb"><span>Places</span><span>/</span><span>Daun Penh Central Library</span></p>
+    <div class="title-row">
+      <div>
+        <h1 class="h1">Daun Penh Central Library</h1>
+        <p class="meta">Library <span class="sep">·</span> Street 92, Wat Phnom, Daun Penh <span class="sep">·</span> <i class="dot" style="background:var(--green)"></i><span style="color:var(--ink)">Open now</span> until 21:00</p>
+      </div>
+      <p class="title-aside">Your library card is linked<br><b>Member 88 · in good standing</b></p>
+    </div>
+
+    <div class="timebar">
+      <div class="tb-cell">
+        <div class="day"><span class="w">Today</span><span class="d">4</span></div>
+        <div class="day on"><span class="w">Sat</span><span class="d">5</span></div>
+        <div class="day"><span class="w">Sun</span><span class="d">6</span></div>
+        <div class="day"><span class="w">Mon</span><span class="d">7</span></div>
+        <div class="day"><span class="w">Tue</span><span class="d">8</span></div>
+        <div class="day closed"><span class="w">Wed</span><span class="d">9</span></div>
+        <div class="day"><span class="w">Thu</span><span class="d">10</span></div>
+      </div>
+      <div class="tb-cell"><p class="tb-label">From</p><p class="tb-val"><span class="mono">14:00</span>{{i:chevron-down:16}}</p></div>
+      <div class="tb-cell"><p class="tb-label">For</p><p class="tb-val">2 hours <span class="tb-sub">until <span class="mono">16:00</span></span>{{i:chevron-down:16}}</p></div>
+      <div class="tb-cell tb-result"><p class="tb-label">Saturday 5 December</p><p class="big"><em>16 seats free</em> of 26</p></div>
+    </div>
+
+    <div class="plan-head">
+      <h2 class="h2">Choose up to 2 seats <small>Your booking limit at this place</small></h2>
+      <div class="legend">
+        <span><i class="sw"></i>Free</span><span><i class="sw sel"></i>Yours</span><span><i class="sw busy"></i>Booked</span><span><i class="sw off"></i>Out of service</span>
+        <span class="toggle">{{i:zap:13}}Power</span><span class="toggle">{{i:sun:13}}Window</span>
+      </div>
+    </div>
+
+    <div class="plan">
+      <div class="room">
+        <p class="room-name">Quiet reading room</p><p class="room-note">Floor 1 · Silent study, no calls</p><p class="room-count">7 free</p>
+        <div class="seats">
+          <div class="seat"><span class="lb">Q1</span></div>
+          <div class="seat busy"><span class="lb">Q2</span></div>
+          <div class="seat busy"><span class="lb">Q3</span></div>
+          <div class="seat"><span class="lb">Q4</span></div>
+          <div class="seat"><span class="lb">Q5</span></div>
+          <div class="seat"><span class="lb">Q6</span></div>
+          <div class="seat off"><span class="lb">Q7</span><span class="ft">{{i:wrench:10}}</span></div>
+          <div class="seat busy"><span class="lb">Q8</span></div>
+          <div class="seat"><span class="lb">Q9</span></div>
+          <div class="seat"><span class="lb">Q10</span></div>
+          <div class="seat busy"><span class="lb">Q11</span></div>
+          <div class="seat"><span class="lb">Q12</span></div>
+        </div>
+      </div>
+      <div class="room g">
+        <p class="room-name">Group study</p><p class="room-note">Floor 2 · Low voices welcome</p><p class="room-count">5 free</p>
+        <div class="seats">
+          <div class="seat busy"><span class="lb">G1</span></div>
+          <div class="seat busy"><span class="lb">G2</span></div>
+          <div class="seat"><span class="lb">G3</span></div>
+          <div class="seat"><span class="lb">G4</span></div>
+          <div class="seat busy"><span class="lb">G5</span></div>
+          <div class="seat"><span class="lb">G6</span></div>
+          <div class="seat"><span class="lb">G7</span></div>
+          <div class="seat"><span class="lb">G8</span></div>
+        </div>
+      </div>
+      <div class="room">
+        <p class="room-name">Window carrels</p><p class="room-note">Floor 2 · Single desks facing the river</p><p class="room-count">4 free</p>
+        <div class="tip" style="left:207px;top:150px"><b>W4</b> · Window, power outlet<br><span class="mono">Free 14:00–18:30 today</span></div>
+        <div class="seats" style="grid-template-columns:repeat(6,56px)">
+          <div class="seat busy"><span class="lb">W1</span></div>
+          <div class="seat sel"><span class="lb">W2</span></div>
+          <div class="seat sel"><span class="lb">W3</span></div>
+          <div class="seat hover"><span class="lb">W4</span></div>
+          <div class="seat busy"><span class="lb">W5</span></div>
+          <div class="seat"><span class="lb">W6</span></div>
+        </div>
+        <div class="window-line"></div>
+        <p class="window-cap">River side</p>
+      </div>
+    </div>
+
+    <div class="facts">
+      <div class="fact"><h3>Opening hours</h3>
+        <p class="hr"><span>Monday – Friday</span><span class="mono">07:00–21:00</span></p>
+        <p class="hr today"><span>Saturday</span><span class="mono">07:00–21:00</span></p>
+        <p class="hr"><span>Sunday</span><span class="mono">08:00–17:00</span></p>
+      </div>
+      <div class="fact"><h3>Before you go</h3>
+        <p>Check in at the desk from 15 min before your start. Not checked in 15 min after, the seat is released.</p>
+      </div>
+      <div class="fact"><h3>Closed</h3>
+        <p class="hr"><span>Wed 9 Dec</span><span>Staff training day</span></p>
+        <p class="hr"><span>Sun 27 Dec</span><span>Year-end stocktake</span></p>
+      </div>
+    </div>
+  </main>
+
+  <div class="dock">
+    <div class="dock-sel"><span class="mono">W2, W3</span><p>Sat 5 Dec · 14:00–16:00 · 2 hours</p></div>
+    <span class="dock-rule"></span>
+    <div class="dock-facts">
+      <span>{{i:qr:14}}Check in 13:45–14:15 with your phone</span>
+      <span>{{i:calendar:14}}Free to change or cancel until 13:30</span>
+    </div>
+    <span class="btn-light">Reserve 2 seats {{i:arrow-right:16}}</span>
+  </div>
+</section>
+
+<div class="row-boards">
+<!-- ════════ Member · phone · choose a seat ════════ -->
+<section class="artboard phone" data-name="A · Member · Choose a seat · Phone">
+  <div class="statusbar"><span>19:04</span><span class="sb-r">
+    <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#0A0A0A"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#0A0A0A"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#0A0A0A"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#0A0A0A"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0z" fill="#0A0A0A"/><path d="M2.8 6.2a7.4 7.4 0 0 1 10.4 0l-1.4 1.4a5.4 5.4 0 0 0-7.6 0z" fill="#0A0A0A"/><path d="M0 3.4a11.4 11.4 0 0 1 16 0l-1.4 1.4a9.4 9.4 0 0 0-13.2 0z" fill="#0A0A0A"/></svg>
+    <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#0A0A0A" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="1.5" fill="#0A0A0A"/><rect x="24" y="4" width="1.5" height="4" rx=".75" fill="#0A0A0A" opacity=".4"/></svg>
+  </span></div>
+  <div class="ph-nav"><span class="back">{{i:chevron-left:20}}Places</span><span class="nr">{{i:info:20}}</span></div>
+  <div class="ph-pad">
+    <h1 class="ph-title">Daun Penh Central Library</h1>
+    <p class="ph-sub"><i class="dot" style="background:var(--green)"></i>Open until 21:00 <span class="sep">·</span> Wat Phnom</p>
+  </div>
+  <div class="ph-time">
+    <div><p class="tb-label">Day</p><p class="v">Sat 5 Dec</p></div>
+    <div><p class="tb-label">From</p><p class="v mono">14:00</p></div>
+    <div><p class="tb-label">For</p><p class="v">2 h</p></div>
+  </div>
+  <p class="ph-free"><span><b>16 free</b> of 26 seats</span><span>Up to 2 seats</span></p>
+  <div class="ph-zone">
+    <p class="room-name">Window carrels <span>4 free</span></p><p class="room-note">Floor 2 · Facing the river</p>
+    <div class="seats">
+      <div class="seat busy"><span class="lb">W1</span></div>
+      <div class="seat sel"><span class="lb">W2</span></div>
+      <div class="seat sel"><span class="lb">W3</span></div>
+      <div class="seat"><span class="lb">W4</span></div>
+      <div class="seat busy"><span class="lb">W5</span></div>
+      <div class="seat"><span class="lb">W6</span></div>
+    </div>
+  </div>
+  <div class="ph-zone">
+    <p class="room-name">Quiet reading room <span>7 free</span></p><p class="room-note">Floor 1 · Silent study, no calls</p>
+    <div class="seats">
+      <div class="seat"><span class="lb">Q1</span></div>
+      <div class="seat busy"><span class="lb">Q2</span></div>
+      <div class="seat busy"><span class="lb">Q3</span></div>
+      <div class="seat"><span class="lb">Q4</span></div>
+      <div class="seat"><span class="lb">Q5</span></div>
+      <div class="seat"><span class="lb">Q6</span></div>
+      <div class="seat off"><span class="lb">Q7</span><span class="ft">{{i:wrench:10}}</span></div>
+      <div class="seat busy"><span class="lb">Q8</span></div>
+      <div class="seat"><span class="lb">Q9</span></div>
+      <div class="seat"><span class="lb">Q10</span></div>
+      <div class="seat busy"><span class="lb">Q11</span></div>
+      <div class="seat"><span class="lb">Q12</span></div>
+    </div>
+  </div>
+  <div class="ph-zone">
+    <p class="room-name">Group study <span>5 free</span></p><p class="room-note">Floor 2 · Low voices welcome</p>
+  </div>
+  <div class="ph-dock">
+    <div class="ph-dock-row">
+      <div><span class="mono">W2, W3</span><p>Sat 5 Dec · 14:00–16:00</p></div>
+      <span class="btn-light">Reserve {{i:arrow-right:16}}</span>
+    </div>
+    <span class="home-ind" style="background:#fff"></span>
+  </div>
+</section>
+
+<!-- ════════ Member · phone · check in ════════ -->
+<section class="artboard phone" data-name="A · Member · Check in · Phone">
+  <div class="statusbar"><span>19:04</span><span class="sb-r">
+    <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#0A0A0A"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#0A0A0A"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#0A0A0A"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#0A0A0A"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0z" fill="#0A0A0A"/><path d="M2.8 6.2a7.4 7.4 0 0 1 10.4 0l-1.4 1.4a5.4 5.4 0 0 0-7.6 0z" fill="#0A0A0A"/><path d="M0 3.4a11.4 11.4 0 0 1 16 0l-1.4 1.4a9.4 9.4 0 0 0-13.2 0z" fill="#0A0A0A"/></svg>
+    <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#0A0A0A" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="1.5" fill="#0A0A0A"/><rect x="24" y="4" width="1.5" height="4" rx=".75" fill="#0A0A0A" opacity=".4"/></svg>
+  </span></div>
+  <div class="ph-nav"><span class="back">{{i:chevron-left:20}}Bookings</span><span class="nr">{{i:more:20}}</span></div>
+  <div class="pass-top">
+    <p class="pass-day">Today · Friday 4 December</p>
+    <p class="pass-place">Orussey Night Desk</p>
+    <p class="pass-addr">Street 182, Orussey Market · Silent room</p>
+    <div class="pass-big">
+      <div><p class="lab">Seat</p><p class="pass-seat">S3</p></div>
+      <div class="pass-when"><p class="mono">19:00–21:00</p><p>2 hours</p></div>
+    </div>
+  </div>
+  <div class="ci">
+    <div class="ci-row">
+      <p class="ci-state"><i class="dot" style="background:var(--blue)"></i>Check-in is open</p>
+      <p class="ci-left mono">11 min left</p>
+    </div>
+    <p class="ci-sub">Scan before 19:15 or the seat is released.</p>
+    <div class="bar"><i style="width:37%"></i></div>
+  </div>
+  <div class="qr-wrap">{{qr:qr-ink:188}}</div>
+  <p class="qr-cap">Show this at the front desk scanner. It works once; getting a new code cancels this one.</p>
+  <div class="ph-actions">
+    <span class="btn-o">{{i:timer:15}}Extend</span>
+    <span class="btn-o dis">Change</span>
+    <span class="btn-o dis">Cancel</span>
+  </div>
+  <p class="ph-note">Changes closed at 18:30, 30 minutes before the start.</p>
+  <nav class="tabbar">
+    <span class="tab">{{i:search:22}}Find</span>
+    <span class="tab on">{{i:ticket:22}}Bookings</span>
+    <span class="tab">{{i:bell:22}}Alerts</span>
+    <span class="tab">{{i:user:22}}Account</span>
+  </nav>
+  <span class="home-ind" style="background:#0A0A0A"></span>
+</section>
+</div>
+
+<!-- ════════ Admin · bookings (dark console) ════════ -->
+<section class="artboard adm" data-name="A · Admin · Bookings · Desktop">
+  <aside class="side">
+    <div class="ws"><span class="ws-mark">{{i:armchair:12}}</span>Space Booking{{i:chevrons-up-down:14}}</div>
+    <div class="search">{{i:search:14}}Search<span class="kbd">⌘K</span></div>
+    <p class="nav-l">Operations</p>
+    <div class="nav-i">{{i:grid:16}}Overview</div>
+    <div class="nav-i on">{{i:calendar-range:16}}Bookings<span class="cnt">2</span></div>
+    <div class="nav-i">{{i:map:16}}Places &amp; seats</div>
+    <p class="nav-l">People</p>
+    <div class="nav-i">{{i:users:16}}Users</div>
+    <div class="nav-i">{{i:key:16}}Roles</div>
+    <p class="nav-l">Integrations</p>
+    <div class="nav-i">{{i:plug:16}}API clients</div>
+    <div class="nav-i">{{i:refresh:16}}Library sync</div>
+    <div class="me"><span class="av-d">VC</span><div><p>Vanna Chea</p><small>Admin</small></div></div>
+  </aside>
+
+  <div class="work">
+    <div class="w-head">
+      <span class="w-title">Bookings</span>
+      <span class="vtab on">Today</span>
+      <span class="vtab">Needs attention <b>4</b></span>
+      <span class="vtab">Upcoming</span>
+      <span class="vtab">All</span>
+      <div class="w-head-r"><span class="btn-d">{{i:filter:14}}Filter</span><span class="btn-d">{{i:sliders:14}}Display</span></div>
+    </div>
+    <div class="w-filter">
+      <span class="chip-d">Date is <b>Fri 4 Dec</b></span>
+      <span class="chip-d">Place is <b>any</b></span>
+      <span class="chip-d">{{i:plus:12}}</span>
+      <span class="total">Grouped by status · 142 bookings</span>
+    </div>
+
+    <div class="grp">{{i:chevron-down:14}}<span class="sdot" style="background:var(--n-red)"></span>Checkout overdue <span class="c">2</span></div>
+    <div class="r sel"><span class="sdot" style="background:var(--n-red)"></span><span class="seat-c">N9</span><span>Orussey Night Desk</span><span class="who"><span class="av-d">VC</span>Visal Chhun</span><span class="t">16:15–18:15</span><span class="note st-red">Overdue 34 min</span><span class="ago">yest.</span></div>
+    <div class="r"><span class="sdot" style="background:var(--n-red)"></span><span class="seat-c">S2</span><span>Orussey Night Desk</span><span class="who"><span class="av-d">PL</span>Pisey Long</span><span class="t">14:15–17:45</span><span class="note st-red">Overdue 1 h 4 min</span><span class="ago">2 d</span></div>
+
+    <div class="grp">{{i:chevron-down:14}}<i class="ring" style="border-color:var(--n-amber)"></i>Not checked in yet <span class="c">2</span></div>
+    <div class="r"><i class="ring" style="border-color:var(--n-amber)"></i><span class="seat-c">S3</span><span>Orussey Night Desk</span><span class="who"><span class="av-d">DS</span>Dara Sok</span><span class="t">19:00–21:00</span><span class="note st-amber">Late · closes 19:15</span><span class="ago">26 h</span></div>
+    <div class="r"><i class="ring" style="border-color:var(--n-amber)"></i><span class="seat-c">N7</span><span>Orussey Night Desk</span><span class="who"><span class="av-d">HB</span>Hannah Becker</span><span class="t">19:00–22:00</span><span class="note st-amber">Late · closes 19:15</span><span class="ago">3 h</span></div>
+
+    <div class="grp">{{i:chevron-down:14}}<span class="sdot" style="background:var(--n-green)"></span>Checked in <span class="c">38</span></div>
+    <div class="r"><span class="sdot" style="background:var(--n-green)"></span><span class="seat-c">C4</span><span>Street 240 Study Café</span><span class="who"><span class="av-d">CK</span>Chenda Kim</span><span class="t">17:30–19:30</span><span class="note">Ends in 26 min</span><span class="ago">5 h</span></div>
+    <div class="r"><span class="sdot" style="background:var(--n-green)"></span><span class="seat-c">W2</span><span>Daun Penh Central Library</span><span class="who"><span class="av-d">SL</span>Sokunthea Ly</span><span class="t">17:00–20:30</span><span class="note">In since 17:05 · QR</span><span class="ago">1 d</span></div>
+    <div class="r"><span class="sdot" style="background:var(--n-green)"></span><span class="seat-c">N5</span><span>Orussey Night Desk</span><span class="who"><span class="av-d">AM</span>Arjun Mehta</span><span class="t">18:00–21:00</span><span class="note">In since 17:58 · QR</span><span class="ago">4 h</span></div>
+    <div class="r"><span class="sdot" style="background:var(--n-green)"></span><span class="seat-c">S5</span><span>Orussey Night Desk</span><span class="who"><span class="av-d">KO</span>Kanha Ouk</span><span class="t">18:30–20:00</span><span class="note">In since 18:41 · by staff</span><span class="ago">2 h</span></div>
+    <div class="r"><span class="sdot" style="background:var(--n-green)"></span><span class="seat-c">A1</span><span>Bassac Riverside Reading Room</span><span class="who"><span class="av-d">RN</span>Ratha Nhem</span><span class="t">18:00–21:00</span><span class="note">In since 18:02 · QR</span><span class="ago">2 d</span></div>
+
+    <div class="grp">{{i:chevron-down:14}}<i class="ring" style="border-color:var(--n-blue)"></i>Reserved <span class="c">24</span></div>
+    <div class="r"><i class="ring" style="border-color:var(--n-blue)"></i><span class="seat-c">M2</span><span>Street 240 Study Café</span><span class="who"><span class="av-d">LF</span>Lucas Ferreira</span><span class="t">19:30–21:00</span><span class="note">Check-in opens 19:15</span><span class="ago">6 h</span></div>
+    <div class="r"><i class="ring" style="border-color:var(--n-blue)"></i><span class="seat-c">B2</span><span>Bassac Riverside Reading Room</span><span class="who"><span class="av-d">NP</span>Nary Prak</span><span class="t">20:00–22:00</span><span class="note">Check-in opens 19:45</span><span class="ago">1 d</span></div>
+    <div class="r"><i class="ring" style="border-color:var(--n-blue)"></i><span class="seat-c">N1</span><span>Orussey Night Desk</span><span class="who"><span class="av-d">DO</span>Daniel Okafor</span><span class="t">21:00–23:00</span><span class="note">Check-in opens 20:45</span><span class="ago">2 h</span></div>
+    <div class="r"><i class="ring" style="border-color:var(--n-blue)"></i><span class="seat-c">G3</span><span>Daun Penh Central Library</span><span class="who"><span class="av-d">EL</span>Emma Laurent</span><span class="t">19:30–21:00</span><span class="note">Check-in opens 19:15</span><span class="ago">8 h</span></div>
+    <div class="r"><i class="ring" style="border-color:var(--n-blue)"></i><span class="seat-c">D7</span><span>Monivong Coworking Loft</span><span class="who"><span class="av-d">SN</span>Sarah Nguyen</span><span class="t">19:30–20:00</span><span class="note">Check-in opens 19:15</span><span class="ago">1 h</span></div>
+
+    <div class="grp closed">{{i:chevron-right:14}}<span class="sdot" style="background:var(--n-amber)"></span>No-show <span class="c">6</span></div>
+    <div class="grp closed">{{i:chevron-right:14}}{{i:check:14}}Completed <span class="c">61</span></div>
+    <div class="grp closed">{{i:chevron-right:14}}{{i:ban:14}}Cancelled <span class="c">9</span></div>
+  </div>
+
+  <aside class="panel">
+    <div class="p-head">Bookings <span>/</span> <span class="mono">4E7C2A19</span><span class="ic-btn">{{i:link:15}}{{i:x:15}}</span></div>
+    <div class="p-body">
+      <div class="p-title"><span class="mono">N9</span><span>Orussey Night Desk · Main hall</span></div>
+      <div class="p-alert">
+        <p class="h">{{i:alarm:15}}Checkout overdue since 18:30</p>
+        <p>The booking ended at 18:15 and Visal hasn’t checked out, so N9 stays blocked. Resolve it once the seat is free.</p>
+        <div class="p-acts"><span class="btn-w">{{i:check:14}}Seat is free</span><span class="btn-d">Check out manually</span><span class="btn-d">{{i:more:14}}</span></div>
+      </div>
+      <dl class="props">
+        <div class="prop"><dt>Member</dt><dd><span class="av-d" style="width:20px;height:20px;font-size:9px">VC</span>Visal Chhun <span style="color:var(--n-3)">· 1 no-show</span></dd></div>
+        <div class="prop"><dt>Time</dt><dd><span class="mono">Fri 4 Dec · 16:15–18:15</span></dd></div>
+        <div class="prop"><dt>Checked in</dt><dd><span class="mono">16:13</span> with QR</dd></div>
+        <div class="prop"><dt>Extensions</dt><dd>0 of 2</dd></div>
+        <div class="prop"><dt>Source</dt><dd>Member app</dd></div>
+        <div class="prop"><dt>Alerts</dt><dd>{{i:send:13}}Telegram @visal_chhun</dd></div>
+      </dl>
+      <div class="p-sec">
+        <h3>Activity</h3>
+        <ul class="tl">
+          <li>{{i:send:15}}<b>“You forgot to check out”</b> sent on Telegram<span class="when">Today 18:30</span></li>
+          <li>{{i:alarm:15}}Marked <b>checkout overdue</b> automatically<span class="when">Today 18:30</span></li>
+          <li>{{i:log-in:15}}<b>Visal Chhun</b> checked in with QR<span class="when">Today 16:13</span></li>
+          <li>{{i:calendar:15}}<b>Visal Chhun</b> booked N9<span class="when">Thu 3 Dec 21:40</span></li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+</section>
+
+</body>
+</html>
