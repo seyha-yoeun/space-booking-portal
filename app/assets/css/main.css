@@ -1,2 +1,190 @@
+/*
+  Concept A — Wayfinding (approved design: docs/design, rules: docs/DESIGN.md)
+
+  Quiet precision. Type, space and 1 px hairlines carry the hierarchy; colour
+  appears only when something has a booking state. Members get a light, airy
+  app with one decision per row; staff get a dark, dense console grouped by
+  what needs doing now. Same typeface, same words, same states.
+*/
 @import "tailwindcss";
 @import "@nuxt/ui";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@theme static {
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale (Concept A foundations board) */
+  --text-display: 2.75rem;          /* 44 / 48 · 600 · −3.5%  place and page titles, desktop */
+  --text-display--line-height: 3rem;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 600;
+  --text-display-sm: 1.625rem;      /* 26 / 30 · 600 · −3%    the same titles on a phone */
+  --text-display-sm--line-height: 1.875rem;
+  --text-display-sm--letter-spacing: -0.03em;
+  --text-display-sm--font-weight: 600;
+  --text-title: 1.25rem;            /* 20 / 28 · 600 · −2%    section titles */
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 600;
+  --text-body: 0.9375rem;           /* 15 / 24 · 400          member reading text */
+  --text-body--line-height: 1.5rem;
+  --text-console: 0.8125rem;        /* 13 / 20 · 400          staff console, member meta */
+  --text-console--line-height: 1.25rem;
+  --text-caption: 0.75rem;          /* 12 / 16                labels above values */
+  --text-caption--line-height: 1rem;
+
+  /* Raw palette, for the few places that must not follow the theme (e.g. the member dock is always ink). */
+  --color-ink: #0A0A0A;
+  --color-ink-2: #525252;
+  --color-ink-3: #8F8F8F;
+  --color-ink-4: #B8B8B8;
+  --color-line: #EBEBEB;
+  --color-line-2: #D9D9D9;
+  --color-paper: #FFFFFF;
+  --color-night: #0B0B0C;
+  --color-night-side: #0E0E10;
+  --color-night-panel: #111114;
+  --color-night-row: #16161A;
+  --color-night-sel: #1C1C22;
+  --color-night-line: #1E1E22;
+  --color-night-line-2: #2A2A30;
+  --color-night-text: #EDEDEF;
+  --color-night-text-2: #A1A1A8;
+}
+
+/* State colours as utilities that follow the theme: bg-state-reserved, text-state-overdue, border-state-active… */
+@theme inline {
+  --color-state-reserved: var(--sb-state-reserved);
+  --color-state-active: var(--sb-state-active);
+  --color-state-overdue: var(--sb-state-overdue);
+  --color-state-missed: var(--sb-state-missed);
+  --color-state-ended: var(--sb-state-ended);
+  --color-free: var(--sb-free);
+}
+
+/* ── Member app: light ─────────────────────────────────────────────────── */
+:root {
+  --ui-radius: 0.25rem;           /* rounded-md = 6 px controls, rounded-lg = 8 px containers */
+  --ui-header-height: 3.5rem;
+
+  /* Ink is the primary colour: buttons and selection are black. */
+  --ui-primary: #0A0A0A;
+  --ui-secondary: #525252;
+  /* State colours for TEXT and icons. Slightly deeper than the board hex so 13–15 px text meets WCAG AA (≥ 4.5:1). */
+  --ui-info: #2F6FEB;
+  --ui-success: #15844E;
+  --ui-warning: #A86500;
+  --ui-error: #D93036;
+
+  --ui-text-highlighted: #0A0A0A;
+  --ui-text: #0A0A0A;
+  --ui-text-toned: #525252;
+  --ui-text-muted: #737373;       /* board ink-3 #8F8F8F is 3.2:1; this keeps the tone at 4.7:1 */
+  --ui-text-dimmed: #B8B8B8;      /* disabled and booked only, never for content */
+  --ui-text-inverted: #FFFFFF;
+
+  --ui-bg: #FFFFFF;
+  --ui-bg-muted: #FAFAFA;
+  --ui-bg-elevated: #F5F5F5;
+  --ui-bg-accented: #EBEBEB;
+  --ui-bg-inverted: #0A0A0A;
+
+  --ui-border: #EBEBEB;           /* hairlines between sections */
+  --ui-border-muted: #EBEBEB;
+  --ui-border-accented: #D9D9D9;  /* control and container outlines */
+  --ui-border-inverted: #0A0A0A;
+
+  /* State marks (dots, rings, bars): the exact board hex; graphics need 3:1, all pass. */
+  --sb-state-reserved: #2F6FEB;
+  --sb-state-active: #18995A;
+  --sb-state-overdue: #E5484D;
+  --sb-state-missed: #C57A00;
+  --sb-state-ended: #B8B8B8;
+  --sb-free: #15844E;
+
+  --sb-focus-halo: rgb(10 10 10 / 0.08);
+  --sb-overlay-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.18), 0 2px 6px -2px rgb(0 0 0 / 0.06);
+}
+
+/* ── Staff console: dark ───────────────────────────────────────────────── */
+.dark {
+  --ui-primary: #EDEDEF;
+  --ui-secondary: #A1A1A8;
+  --ui-info: #6A9EFF;
+  --ui-success: #3DD68C;
+  --ui-warning: #FFB224;
+  --ui-error: #FF6B70;
+
+  --ui-text-highlighted: #EDEDEF;
+  --ui-text: #EDEDEF;
+  --ui-text-toned: #A1A1A8;
+  --ui-text-muted: #7C7C84;       /* board #6C6C73 is 3.8:1; this is 4.7:1 on night */
+  --ui-text-dimmed: #4E4E55;
+  --ui-text-inverted: #0B0B0C;
+
+  --ui-bg: #0B0B0C;
+  --ui-bg-muted: #111114;         /* side panel */
+  --ui-bg-elevated: #16161A;      /* row hover, menus */
+  --ui-bg-accented: #1C1C22;      /* selected row and nav item */
+  --ui-bg-inverted: #EDEDEF;
+
+  --ui-border: #1E1E22;
+  --ui-border-muted: #1E1E22;
+  --ui-border-accented: #2A2A30;
+  --ui-border-inverted: #EDEDEF;
+
+  --sb-state-reserved: #6A9EFF;
+  --sb-state-active: #3DD68C;
+  --sb-state-overdue: #FF6B70;
+  --sb-state-missed: #FFB224;
+  --sb-state-ended: #6C6C73;
+  --sb-free: #3DD68C;
+
+  --sb-focus-halo: rgb(237 237 239 / 0.12);
+  --sb-overlay-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px #2A2A30;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  /* Seats, times and ids are set in Geist Mono with tabular figures and no slashed zero. */
+  .font-mono, code, kbd, samp {
+    font-feature-settings: "zero" 0;
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--ui-info) 22%, transparent);
+  }
+}
+
+/* Numbers that line up in columns (counts, durations). */
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The hatch drawn on booked seats and closed time: a plan, not a picture. */
+@utility hatch {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in oklab, var(--ui-text-dimmed) 28%, transparent) 5px 6px);
+}
+
+/* Space for the iOS home indicator under fixed bottom bars. */
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
