@@ -6,7 +6,6 @@
  * static segments ('seats/available') before parameters ('seats/:seatId'),
  * as the controllers declare them.
  */
-import { randomUUID } from 'node:crypto'
 import type { ApiErrorBody, UserRole } from '#shared/types/api'
 import { fail, failBare, HttpError } from './http'
 import { verifyAccessToken } from './tokens'
@@ -81,7 +80,7 @@ export class Router {
     const incomingId = req.headers['x-request-id']
     const headers = new Headers({
       'content-type': 'application/json; charset=utf-8',
-      'x-request-id': incomingId && VALID_REQUEST_ID.test(incomingId) ? incomingId : randomUUID(),
+      'x-request-id': incomingId && VALID_REQUEST_ID.test(incomingId) ? incomingId : crypto.randomUUID(),
     })
     const method = req.method.toUpperCase()
     try {

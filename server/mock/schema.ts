@@ -130,8 +130,11 @@ export interface NotificationRow {
 export interface SessionRow {
   id: string
   userId: string
-  /** sha256 of the opaque refresh token; null for seeded sessions on other devices. */
-  tokenHash: string | null
+  /**
+   * The opaque refresh token. The API stores only its sha256; the mock keeps
+   * it as is (in memory, development only). null for seeded sessions on other devices.
+   */
+  refreshToken: string | null
   userAgent: string | null
   ip: string | null
   /** When this token was issued (sign-in or last refresh on that device). */

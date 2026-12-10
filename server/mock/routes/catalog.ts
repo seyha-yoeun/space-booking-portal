@@ -198,7 +198,7 @@ export function registerCatalogRoutes(r: Router) {
     })
     const { start, end } = parseWindow(q.startAt, q.endAt)
     const p = requirePlace(q.placeId, true)
-    if (!isOpenFor(p.openingHours, p.closures, p.timezone, start, end)) {
+    if (!isOpenFor(p.openingHours, p.closures, p.timezone, new Date(start), new Date(end))) {
       return { items: [], page: q.page, limit: q.limit, total: 0, placeOpen: false }
     }
     const rows = visibleSeats().filter(s => s.placeId === p.id && s.status === 'ACTIVE' && (!q.areaId || s.areaId === q.areaId) && seatFreeFor(s, start, end))
@@ -213,7 +213,7 @@ export function registerCatalogRoutes(r: Router) {
     const { start, end } = parseWindow(q.startAt, q.endAt)
     const p = placeOfSeat(seat)
     const now = Date.now()
-    const placeOpen = isOpenFor(p.openingHours, p.closures, p.timezone, start, end)
+    const placeOpen = isOpenFor(p.openingHours, p.closures, p.timezone, new Date(start), new Date(end))
     const holding = db.bookings.filter(b => b.seatId === seat.id && SEAT_HOLDING.includes(b.status))
     const busy = holding.filter(b => ms(b.startAt) < end && ms(b.endAt) > start)
       .map(b => ({ startAt: b.startAt, endAt: b.endAt })).sort((a, b) => a.startAt.localeCompare(b.startAt))

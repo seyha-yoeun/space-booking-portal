@@ -4,7 +4,6 @@
  * policies/account-policy.ts), src/roles, src/api-clients and
  * src/integrations/library/controllers/admin-library-places.controller.ts.
  */
-import { randomBytes } from 'node:crypto'
 import type {
   ActivityItem, AdminUpdateUserDto, ApiClientResponse, ApiClientWithKeyResponse, AssignableRole, CreateApiClientDto,
   CreateUserDto, LibraryResyncResponse, ListUsersQuery, NotificationResponse, PageResponse, RoleResponse, SessionResponse,
@@ -13,6 +12,7 @@ import type {
 import { API_CLIENT_SCOPES, PROTECTED_ROLES } from '#shared/domain'
 import { DAY } from '#shared/utils/time'
 import { bookingSummary, db, findUser, linkedAccounts, ms, nowIso, paginate, resolveOrder, sortRows, toUser, uid } from '../db'
+import { randomToken } from '../encoding'
 import { fail } from '../http'
 import type { AuthUser, Router } from '../router'
 import type { ApiClientRow, UserRow } from '../schema'
@@ -67,7 +67,7 @@ function requireRole(idParam: string | undefined) {
 
 // ── API clients ────────────────────────────────────────────────────────────
 const B62 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
-const rand62 = (n: number) => Array.from(randomBytes(n), x => B62[x % 62]).join('')
+const rand62 = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => B62[x % 62]).join('')
 const toClient = (c: ApiClientRow): ApiClientResponse => ({
   id: c.id, name: c.name, keyPrefix: c.keyPrefix, scopes: [...c.scopes], isActive: c.isActive, lastUsedAt: c.lastUsedAt, createdAt: c.createdAt,
 })
@@ -139,7 +139,7 @@ export function registerAdminRoutes(r: Router) {
     const u: UserRow = {
       id: uid(), name: dto.name, email: dto.email, avatarUrl: null, role, isActive: true, emailVerifiedAt: t, noShowCount: 0,
       adminRequestStatus: role === 'ADMIN' ? 'APPROVED' : null, adminRequestedAt: null, createdAt: t, updatedAt: t, deletedAt: null,
-      password: randomBytes(24).toString('base64url'), googleLinked: false, pendingEmail: null,
+      password: randomToken(24), googleLinked: false, pendingEmail: null,
     }
     db.users.push(u)
     return toUser(u)

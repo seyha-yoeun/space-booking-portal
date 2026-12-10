@@ -6,10 +6,10 @@
  * user (REFRESH_REUSE_GRACE_MS). The signature is fake: nothing outside the
  * mock verifies these tokens, and the BFF only reads `exp`.
  */
-import { createHash, randomBytes } from 'node:crypto'
 import type { AuthSessionResponse, AuthUserResponse, UserRole } from '#shared/types/api'
 import { DAY } from '#shared/utils/time'
 import { db, nowIso, uid } from './db'
+import { base64UrlDecode, base64UrlEncode, randomToken } from './encoding'
 import { fail } from './http'
 import type { UserRow } from './schema'
 
@@ -22,8 +22,7 @@ const SIGNATURE = 'mock-signature-not-verifiable'
 export interface AccessClaims { sub: string, role: UserRole, sid: string, iat: number, exp: number, iss: string, aud: string }
 export interface SessionMeta { ip: string | null, userAgent: string | null }
 
-const b64url = (s: string) => Buffer.from(s).toString('base64url')
-const hash = (token: string) => createHash('sha256').update(token).digest('hex')
+const b64url = base64UrlEncode
 
 export function toAuthUser(u: UserRow): AuthUserResponse {
   return { id: u.id, email: u.email, name: u.name, role: u.role, emailVerifiedAt: u.emailVerifiedAt }
@@ -39,9 +38,9 @@ export function issueSession(u: UserRow, meta: SessionMeta): { session: AuthSess
   const iat = Math.floor(Date.now() / 1000)
   const claims: AccessClaims = { sub: u.id, role: u.role, sid: sessionId, iat, exp: iat + ACCESS_TTL_SECONDS, iss: ISSUER, aud: ISSUER }
   const accessToken = [b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' })), b64url(JSON.stringify(claims)), b64url(SIGNATURE)].join('.')
-  const refreshToken = randomBytes(36).toString('base64url')
+  const refreshToken = randomToken(36)
   db.sessions.push({
-    id: sessionId, userId: u.id, tokenHash: hash(refreshToken), userAgent: meta.userAgent?.slice(0, 255) || null, ip: meta.ip,
+    id: sessionId, userId: u.id, refreshToken, userAgent: meta.userAgent?.slice(0, 255) || null, ip: meta.ip,
     createdAt: nowIso(), expiresAt: new Date(Date.now() + REFRESH_TTL_MS).toISOString(), revokedAt: null, replacedById: null,
   })
   return { session: { accessToken, refreshToken, user: toAuthUser(u) }, sessionId }
@@ -52,7 +51,7 @@ export function verifyAccessToken(token: string): AccessClaims | null {
   const [, payload, signature] = token.split('.')
   if (!payload || signature !== b64url(SIGNATURE)) return null
   try {
-    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString()) as AccessClaims
+    const claims = JSON.parse(base64UrlDecode(payload)) as AccessClaims
     if (claims.iss !== ISSUER || claims.aud !== ISSUER || claims.exp * 1000 <= Date.now()) return null
     return claims
   }
@@ -74,8 +73,7 @@ export function revokeAllSessions(userId: string): number {
 
 /** POST /auth/refresh-token: rotate, or 401 (and revoke everything on a late replay). */
 export function rotateRefreshToken(refreshToken: string, meta: SessionMeta): AuthSessionResponse {
-  const tokenHash = hash(refreshToken)
-  const row = db.sessions.find(s => s.tokenHash === tokenHash)
+  const row = db.sessions.find(s => s.refreshToken === refreshToken)
   const live = row && !row.revokedAt && new Date(row.expiresAt).getTime() > Date.now()
   if (!row || !live) {
     const rotatedAt = row?.revokedAt ? new Date(row.revokedAt).getTime() : Date.now()
@@ -95,7 +93,7 @@ export function rotateRefreshToken(refreshToken: string, meta: SessionMeta): Aut
 
 /** POST /auth/logout: revokes the caller's own refresh token; someone else's is left alone. */
 export function revokeRefreshToken(userId: string, refreshToken: string): void {
-  const row = db.sessions.find(s => s.tokenHash === hash(refreshToken) && s.userId === userId && !s.revokedAt)
+  const row = db.sessions.find(s => s.refreshToken === refreshToken && s.userId === userId && !s.revokedAt)
   if (row) row.revokedAt = nowIso()
 }
 

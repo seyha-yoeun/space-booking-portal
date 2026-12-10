@@ -3,7 +3,6 @@
  * src/bookings (BookingsService, BookingRulesService, BookingQrService,
  * AttendanceService). Rules, statuses and messages follow the backend.
  */
-import { randomBytes } from 'node:crypto'
 import { renderSVG } from 'uqr'
 import type {
   AdminBookingDetailResponse, AdminUpdateBookingStatusDto, AttendanceResponse, BookingGroupResponse, BookingListQuery,
@@ -14,6 +13,7 @@ import { ACTIVE_STATUSES, BOOKING_STATUSES, CHECKIN_EARLY_MINUTES, FINISHED_STAT
 import { formatLocal, isAligned, isOpenFor, MINUTE } from '#shared/utils/time'
 import { cancelBookings, notify, recordEvent, revokeQr, scheduleReminders, seatFreeFor, skipPending } from '../bookings-core'
 import { db, ms, naturalLabel, nowIso, paginate, placeOfBooking, placeOfSeat, resolveOrder, seatOfBooking, sortRows, toBooking, uid } from '../db'
+import { randomToken } from '../encoding'
 import { fail } from '../http'
 import type { AuthUser, Router } from '../router'
 import type { BookingRow, PlaceRow } from '../schema'
@@ -74,7 +74,7 @@ function assertBeforeCutoff(b: BookingRow, p: PlaceRow, action: string) {
     fail(409, `Bookings can't be ${action} less than ${p.policy.modifyCutoffMinutes} minutes before they start`)
 }
 function assertOpen(p: PlaceRow, start: number, end: number) {
-  if (!isOpenFor(p.openingHours, p.closures, p.timezone, start, end)) fail(400, 'The place is closed during part of this time')
+  if (!isOpenFor(p.openingHours, p.closures, p.timezone, new Date(start), new Date(end))) fail(400, 'The place is closed during part of this time')
 }
 /** The no_double_booking exclusion constraint (23P01 → 409). */
 function assertSeatsFree(rows: { seatId: string }[], start: number, end: number, ignoreIds: string[] = []) {
@@ -232,7 +232,7 @@ function issueQr(auth: AuthUser, bookingId: string | undefined, purpose: QrPurpo
     : Math.max(ms(x.endAt), now) + CHECKOUT_QR_VALID_AFTER_END_MINUTES * MINUTE
   const sets = mode === 'GROUP' && rows.length > 1 ? [rows] : rows.map(x => [x])
   const codes = sets.map((set) => {
-    const secret = randomBytes(32).toString('base64url')
+    const secret = randomToken(32)
     const payload = set.length > 1 ? `sb1.g.${b.groupId}.${secret}` : `sb1.b.${set[0]!.id}.${secret}`
     const expires = new Date(Math.min(...set.map(expiresAt))).toISOString()
     for (const x of set) db.qrTokens.push({ id: uid(), payload, bookingId: x.id, purpose, expiresAt: new Date(expiresAt(x)).toISOString(), usedAt: null, revokedAt: null })

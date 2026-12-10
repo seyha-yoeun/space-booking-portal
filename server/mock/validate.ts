@@ -134,8 +134,7 @@ export function validate<T>(input: unknown, schema: Schema): T {
   const obj: Record<string, unknown> = isObj(input) ? { ...input } : {}
   const errors = collect(obj, schema)
   if (errors.length) fail(400, errors)
-  for (const key of Object.keys(obj)) if (obj[key] === undefined) delete obj[key]
-  return obj as T
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T
 }
 
 // ── Common query parts ─────────────────────────────────────────────────────

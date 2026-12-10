@@ -5,6 +5,7 @@
  */
 import type { AdminRequestResponse, AuthUserResponse, ChangePasswordDto, LoginDto, MessageResponse, RegisterDto, ResetPasswordDto, VerifyEmailDto } from '#shared/types/api'
 import { db, findUser, nowIso, userByEmail, uid } from '../db'
+import { byteLength } from '../encoding'
 import { fail, failBare } from '../http'
 import type { Router } from '../router'
 import { issueSession, revokeAllSessions, revokeRefreshToken, rotateRefreshToken, toAuthUser } from '../tokens'
@@ -25,7 +26,7 @@ const MESSAGES = {
 
 /** bcrypt only reads 72 bytes, so the API refuses longer new passwords. */
 export const passwordBytes: Check = (v, p) =>
-  typeof v === 'string' && Buffer.byteLength(v) > 72 ? `${p} must be at most 72 bytes` : null
+  typeof v === 'string' && byteLength(v) > 72 ? `${p} must be at most 72 bytes` : null
 const newPassword = req(isString, minLength(8), passwordBytes)
 const email = req(isEmail)
 const otp = req(isString, isNotEmpty)

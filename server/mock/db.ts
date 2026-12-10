@@ -4,7 +4,6 @@
  * are explicit copies, like the backend's to*Response functions, so internal
  * columns never leak.
  */
-import { randomUUID } from 'node:crypto'
 import type {
   AreaResponse, BookingResponse, BookingSummary, LinkedAccounts, NotificationResponse, PageResponse,
   PlaceDetailResponse, PlaceResponse, SeatResponse, SortOrder, UserResponse,
@@ -13,11 +12,12 @@ import { formatLocal, localDateKey, MINUTE } from '#shared/utils/time'
 import { fail } from './http'
 import type { AreaRow, BookingRow, Db, NotificationRow, PlaceRow, SeatRow, UserRow } from './schema'
 import { createSeed } from './seed'
+import { uuid } from './encoding'
 
 /** Seeded once per server process, relative to the time the mock is first loaded. */
 export const db: Db = createSeed(new Date())
 
-export const uid = () => randomUUID()
+export const uid = uuid
 export const nowIso = () => new Date().toISOString()
 export const ms = (iso: string) => new Date(iso).getTime()
 

@@ -8,10 +8,10 @@ import type {
   ActivityItem, BookingSummary, ChangeEmailDto, LibraryLinkResponse, MessageResponse, MyProfileResponse,
   NotificationResponse, PageResponse, SessionResponse, TelegramLinkResponse, TelegramStatusResponse, UpdateMyProfileDto,
 } from '#shared/types/api'
-import { randomBytes } from 'node:crypto'
 import { MINUTE } from '#shared/utils/time'
 import { cancelPendingFor, isSeatInUse } from '../bookings-core'
 import { bookingSummary, db, findUser, linkedAccounts, nowIso, paginate, seatOfBooking, toNotification, userByEmail } from '../db'
+import { randomToken } from '../encoding'
 import { fail, failBare } from '../http'
 import type { Router } from '../router'
 import type { UserRow } from '../schema'
@@ -156,7 +156,7 @@ export function registerMeRoutes(r: Router) {
   // ── Telegram (USER only) ─────────────────────────────────────────────────
   r.post('/telegram/link', ['USER'], (ctx): TelegramLinkResponse => {
     if (db.telegram.some(t => t.userId === ctx.auth.id)) fail(409, 'Telegram is already linked. Unlink it before linking another chat.')
-    const code = randomBytes(16).toString('base64url')
+    const code = randomToken(16)
     const expiresAt = new Date(Date.now() + 10 * MINUTE).toISOString()
     db.telegramCodes = db.telegramCodes.filter(c => c.userId !== ctx.auth.id)
     // Mock only: the scheduled jobs complete this link 5 s later, as if the user pressed Start.
@@ -206,4 +206,3 @@ export function registerMeRoutes(r: Router) {
     if (db.externalLinks.length === before) fail(404, 'No library account linked')
   }, 204)
 }
-

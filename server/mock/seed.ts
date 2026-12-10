@@ -462,7 +462,7 @@ export function createSeed(nowDate: Date): Db {
   }
   const sessions: Db['sessions'] = []
   const session = (userId: string, ua: string, ip: string, agoMin: number) => sessions.push({
-    id: uuid(), userId, tokenHash: null, userAgent: ua, ip, createdAt: iso(now - agoMin * MINUTE),
+    id: uuid(), userId, refreshToken: null, userAgent: ua, ip, createdAt: iso(now - agoMin * MINUTE),
     expiresAt: iso(now + 30 * DAY - agoMin * MINUTE), revokedAt: null, replacedById: null,
   })
   session(dara.id, UA.iphone, '198.51.100.73', 190)
