@@ -23,7 +23,7 @@ function partsFmt(tz: string) {
 
 const WD: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }
 
-export interface LocalParts { y: number; m: number; d: number; hh: number; mm: number; ss: number; weekday: number }
+export interface LocalParts { y: number, m: number, d: number, hh: number, mm: number, ss: number, weekday: number }
 
 export function localParts(at: Date | string | number, tz: string): LocalParts {
   const p: Record<string, string> = {}
@@ -172,7 +172,7 @@ export function floorToSlot(at: Date, slotMinutes: number, tz: string): Date {
 /** Opening windows (UTC) whose local open date falls in [fromKey, toKey]. */
 export function openingWindows(hours: OpeningHour[], closures: Closure[], tz: string, fromKey: string, toKey: string) {
   const closed = new Set(closures.map(c => c.date))
-  const windows: { start: number; end: number; dateKey: string }[] = []
+  const windows: { start: number, end: number, dateKey: string }[] = []
   for (let key = fromKey; key <= toKey; key = addDaysToKey(key, 1)) {
     if (closed.has(key)) continue
     const h = hours.find(x => x.weekday === weekdayOfKey(key))
