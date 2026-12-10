@@ -22,9 +22,11 @@
     "@iconify-json/lucide": "1.2.163",
     "@internationalized/date": "3.12.4",
     "@nuxt/ui": "4.13.1",
+    "@vueuse/core": "14.4.0",
     "nuxt": "4.7.1",
     "tailwindcss": "4.3.5",
-    "uqr": "0.1.3"
+    "uqr": "0.1.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@nuxt/eslint": "1.17.0",
