@@ -56,7 +56,7 @@ const countdown = computed(() => `${Math.floor(wait.value / 60)}:${String(wait.v
       variant="link"
       color="neutral"
       :size="dense ? 'sm' : 'md'"
-      class="px-0 font-medium text-highlighted underline-offset-4 hover:underline"
+      class="h-auto p-0 font-medium text-highlighted underline-offset-4 hover:underline"
       :loading="busy"
       @click="$emit('resend')"
     >

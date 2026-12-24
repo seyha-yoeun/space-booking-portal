@@ -138,7 +138,7 @@ async function onSubmit(event: FormSubmitEvent<{ password?: string }>) {
           type="submit"
           form="close-account-form"
           color="error"
-          variant="solid"
+          variant="outline"
           :loading="busy"
         >
           Close account

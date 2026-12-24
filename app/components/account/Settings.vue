@@ -28,9 +28,11 @@ const SECTIONS: SectionDef[] = [
 ]
 const sections = computed(() => SECTIONS
   .filter(s => !s.memberOnly || member.value)
-  .map(s => (s.id === 'profile'
-    ? { ...s, description: member.value ? 'How you appear on bookings and at the front desk.' : 'How you appear to other staff in the console.' }
-    : s)))
+  .map((s) => {
+    if (s.id === 'profile') return { ...s, description: member.value ? 'How you appear on bookings and at the front desk.' : 'How you appear to other staff in the console.' }
+    if (s.id === 'email' && !member.value) return { ...s, description: 'Where we send sign-in codes and security notices.' }
+    return s
+  }))
 
 function setProfile(p: MyProfileResponse) {
   profile.value = p

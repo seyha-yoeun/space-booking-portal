@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The quiet list of sections on the left of the account page (desktop only).
- * Marks the section in view with the ink rail and scrolls to a section on
+ * Marks the section being read with the ink rail and scrolls to a section on
  * click, also inside the console's own scroll container.
  */
 export interface AccountIndexItem { id: string, label: string }
@@ -10,23 +10,19 @@ const props = withDefaults(defineProps<{ items: AccountIndexItem[], dense?: bool
 
 const router = useRouter()
 const active = ref<string | null>(null)
-let observer: IntersectionObserver | null = null
 
-function observe() {
-  observer?.disconnect()
-  const visible = new Map<string, number>()
-  observer = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting) visible.set(e.target.id, e.boundingClientRect.top)
-      else visible.delete(e.target.id)
-    }
-    const first = props.items.find(i => visible.has(i.id))
-    if (first) active.value = first.id
-  }, { rootMargin: '0px 0px -65% 0px' })
+/** The section whose top has passed a line a quarter down the viewport; the last one at the very bottom. */
+function update() {
+  const line = window.innerHeight * 0.25
+  let current = props.items[0]?.id ?? null
   for (const item of props.items) {
     const el = document.getElementById(item.id)
-    if (el) observer.observe(el)
+    if (el && el.getBoundingClientRect().top <= line) current = item.id
   }
+  const last = props.items.at(-1)
+  const lastEl = last ? document.getElementById(last.id) : null
+  if (last && lastEl && lastEl.getBoundingClientRect().bottom <= window.innerHeight + 1) current = last.id
+  active.value = current
 }
 
 function go(id: string) {
@@ -35,9 +31,17 @@ function go(id: string) {
   void router.replace({ hash: `#${id}` })
 }
 
-onMounted(() => nextTick(observe))
-watch(() => props.items.map(i => i.id).join(), () => nextTick(observe))
-onBeforeUnmount(() => observer?.disconnect())
+// Capture: the console scrolls an inner container, the member app scrolls the window.
+onMounted(() => {
+  document.addEventListener('scroll', update, { capture: true, passive: true })
+  window.addEventListener('resize', update, { passive: true })
+  void nextTick(update)
+})
+watch(() => props.items.map(i => i.id).join(), () => nextTick(update))
+onBeforeUnmount(() => {
+  document.removeEventListener('scroll', update, { capture: true })
+  window.removeEventListener('resize', update)
+})
 </script>
 
 <template>
