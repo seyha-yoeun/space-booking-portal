@@ -80,13 +80,17 @@ export function fmtTime(at: Date | string, tz: string): string {
 }
 
 export function fmtDate(at: Date | string, tz: string, style: 'short' | 'long' = 'short'): string {
-  return new Intl.DateTimeFormat('en-GB', {
+  // Built from parts: engines differ on punctuation ("Fri, 25 Dec" vs "Fri 25 Dec"); the design uses no comma.
+  const parts: Record<string, string> = {}
+  const fmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: tz,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     ...(style === 'long' ? { year: 'numeric' } : {}),
-  }).format(new Date(at))
+  })
+  for (const p of fmt.formatToParts(new Date(at))) parts[p.type] = p.value
+  return [parts.weekday, parts.day, parts.month, parts.year].filter(Boolean).join(' ')
 }
 
 /** "Today", "Tomorrow", "Yesterday" or "Thu 4 Dec" relative to now in tz. */
