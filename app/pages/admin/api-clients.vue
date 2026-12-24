@@ -35,7 +35,7 @@ function setQuery(patch: Record<string, string | number | null>) {
     const s = Array.isArray(v) ? v[0] : v
     return s === null || s === undefined || s === '' ? [] : [[k, String(s)]]
   }))
-  router.replace({ query })
+  return router.replace({ query })
 }
 
 const sort = computed<Sort>({
@@ -45,7 +45,7 @@ const sort = computed<Sort>({
 const page = computed(() => Math.max(1, Number.parseInt(param('page'), 10) || 1))
 const selectedId = computed(() => param('id') || null)
 function select(id: string | null) {
-  setQuery({ id })
+  return setQuery({ id })
 }
 
 const version = ref(0)
@@ -76,9 +76,12 @@ function showKey(client: ApiClientWithKeyResponse, rotated: boolean) {
   fresh.value = { client, rotated }
   keyShown.value = true
 }
-function onCreated(client: ApiClientWithKeyResponse) {
+async function onCreated(client: ApiClientWithKeyResponse) {
   version.value++
-  select(client.id)
+  // Open the panel first: on narrow screens it is a slide-over, and the key
+  // dialog must be the top layer.
+  await select(client.id)
+  await nextTick()
   showKey(client, false)
 }
 // The key leaves memory as soon as the dialog closes.

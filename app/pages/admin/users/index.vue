@@ -212,7 +212,7 @@ const sortItems = computed<DropdownMenuItem[]>(() => (Object.keys(SORTS) as Sort
 const summary = computed(() => {
   if (view.value === 'requests') {
     const n = visibleRequests.value.length
-    return requests.data.value ? `${n} waiting · oldest first` : ''
+    return requests.data.value && n ? `${n} waiting · oldest first` : ''
   }
   const p = users.value
   if (!p) return ''
