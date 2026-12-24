@@ -31,6 +31,7 @@ function isSession(data: unknown): data is AuthSessionResponse {
 
 async function doRefresh(event: BffEvent, refreshToken: string): Promise<RefreshOutcome> {
   const res = await upstream(event, { method: 'POST', path: '/auth/refresh-token', body: { refreshToken } })
+  if (import.meta.dev) console.info(`[bff] upstream refresh → ${res.status}`)
   if (res.status >= 200 && res.status < 300 && isSession(res.data)) return { ok: true, session: res.data, res }
   return { ok: false, definitive: res.status === 400 || res.status === 401 || res.status === 403, res }
 }
