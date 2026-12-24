@@ -7,7 +7,7 @@ import type { PlaceDetailResponse } from '../types/api'
 import { DEFAULT_POLICY } from '../domain'
 import { addDaysToKey, ceilToSlot, DAY, fmtDuration, fmtTime, localDateKey, MINUTE, openingWindows, weekdayOfKey } from './time'
 
-export interface DayOption { key: string; top: string; bottom: string; open: boolean; reason?: string }
+export interface DayOption { key: string, top: string, bottom: string, open: boolean, reason?: string }
 
 const policyOf = (p: PlaceDetailResponse) => p.bookingPolicy ?? DEFAULT_POLICY
 
@@ -40,7 +40,7 @@ export function startOptions(p: PlaceDetailResponse, key: string, now = Date.now
   const pol = policyOf(p)
   const tz = p.timezone
   const latest = now + pol.maxAdvanceDays * DAY
-  const out: { value: string; label: string }[] = []
+  const out: { value: string, label: string }[] = []
   for (const w of windowsAround(p, key)) {
     let t = Math.max(w.start, ceilToSlot(new Date(now), pol.slotMinutes, tz).getTime())
     t = ceilToSlot(new Date(t), pol.slotMinutes, tz).getTime()
@@ -58,7 +58,7 @@ export function durationOptions(p: PlaceDetailResponse, startIso: string) {
   const s = new Date(startIso).getTime()
   const w = windowsAround(p, localDateKey(s, p.timezone)).find(x => x.start <= s && x.end > s)
   if (!w) return []
-  const out: { value: number; label: string }[] = []
+  const out: { value: number, label: string }[] = []
   for (let m = pol.minMinutes; m <= pol.maxMinutes; m += pol.slotMinutes) {
     if (s + m * MINUTE > w.end) break
     if (pol.slotMinutes < 30 && m > 120 && m % 30 !== 0) continue
@@ -73,7 +73,7 @@ export function extendOptions(p: PlaceDetailResponse, startIso: string, endIso: 
   const s = new Date(startIso).getTime()
   const e = new Date(endIso).getTime()
   const w = windowsAround(p, localDateKey(s, p.timezone)).find(x => x.start <= s && x.end >= e)
-  const out: { value: string; label: string; add: number }[] = []
+  const out: { value: string, label: string, add: number }[] = []
   for (let add = pol.slotMinutes; e + add * MINUTE - s <= pol.maxMinutes * MINUTE; add += pol.slotMinutes) {
     const end = e + add * MINUTE
     if (w && end > w.end) break

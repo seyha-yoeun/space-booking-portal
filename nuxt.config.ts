@@ -4,7 +4,7 @@
 // with the access token from an httpOnly cookie. See docs/ARCHITECTURE.md.
 export default defineNuxtConfig({
 
-  modules: ['@nuxt/ui', '@nuxt/eslint'],
+  modules: ['@nuxt/ui', '@nuxt/eslint', '@pinia/nuxt'],
 
   // /dev/* are living design references (app/pages/dev); never ship them.
   $production: {
