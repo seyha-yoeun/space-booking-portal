@@ -21,6 +21,9 @@ export default defineNuxtConfig({
   // mismatch on hydration. Nitro still runs (BFF routes in server/).
   ssr: false,
 
+  // Only .vue files are components; helper .ts files may live beside them in feature folders.
+  components: [{ path: '~/components', extensions: ['vue'] }],
+
   devtools: { enabled: false },
 
   app: {

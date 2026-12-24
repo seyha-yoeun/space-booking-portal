@@ -48,7 +48,7 @@ function confirm() {
           v-model="text"
           :placeholder="reason.placeholder"
           :rows="2"
-          :maxlength="500"
+          :maxlength="255"
           autoresize
           class="w-full"
         />
