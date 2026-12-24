@@ -26,10 +26,11 @@ defineEmits<{ retry: [] }>()
     </h2>
     <div class="grid grid-cols-2 border-b border-default sm:grid-cols-3 xl:grid-cols-5">
       <NuxtLink
-        v-for="c in cells"
+        v-for="(c, i) in cells"
         :key="c.key"
         :to="c.to"
-        class="group -mb-px flex min-w-0 last:col-span-2 xl:last:col-span-1 flex-col gap-1 border-r border-b border-default px-4 py-3.5 transition-colors outline-none hover:bg-elevated focus-visible:bg-elevated focus-visible:shadow-[inset_2px_0_0_var(--ui-border-inverted)]"
+        :class="i === cells.length - 1 ? 'col-span-2 xl:col-span-1' : ''"
+        class="group -mb-px flex min-w-0 flex-col gap-1 border-r border-b border-default px-4 py-3.5 transition-colors outline-none hover:bg-elevated focus-visible:bg-elevated focus-visible:shadow-[inset_2px_0_0_var(--ui-border-inverted)]"
       >
         <span class="flex items-center gap-2 text-xs text-toned">
           <StatusMark

@@ -54,7 +54,8 @@ const alerts = useLoader(
   () => (booking.value ? api.admin.users.notifications(booking.value.userId, { limit: 100 }) : Promise.resolve(null)),
   { watch: [() => booking.value?.userId, () => booking.value?.status] },
 )
-const notifications = computed(() => (alerts.data.value?.items ?? []).filter(n => n.bookingId === props.id))
+// Skipped alerts (no longer relevant, or no Telegram linked) were never sent: leave them out.
+const notifications = computed(() => (alerts.data.value?.items ?? []).filter(n => n.bookingId === props.id && n.status !== 'SKIPPED'))
 
 const member = computed(() => (booking.value ? directory.user(booking.value.userId) : undefined))
 const place = computed(() => (booking.value ? directory.place(booking.value.seat.placeId) : undefined))
