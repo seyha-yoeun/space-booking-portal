@@ -72,9 +72,9 @@ function onSubmit(event: FormSubmitEvent<Schema>) {
           indicator="hidden"
           :ui="{
             fieldset: 'grid grid-cols-3 gap-2 sm:grid-cols-4',
-            item: 'justify-center p-0 py-2.5 text-center has-data-[state=checked]:border-inverted has-data-[state=checked]:bg-inverted',
-            label: 'font-mono text-[0.9375rem] font-medium in-has-data-[state=checked]:text-inverted',
-            description: 'text-xs in-has-data-[state=checked]:text-inverted/70',
+            item: 'group justify-center p-0 py-2.5 text-center has-data-[state=checked]:border-inverted has-data-[state=checked]:bg-inverted',
+            label: 'font-mono text-[0.9375rem] font-medium group-has-data-[state=checked]:text-inverted',
+            description: 'text-xs group-has-data-[state=checked]:text-inverted/70',
           }"
         />
       </UFormField>

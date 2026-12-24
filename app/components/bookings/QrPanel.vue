@@ -107,7 +107,7 @@ function expiresEarly(code: QrCode) {
       </li>
     </ul>
 
-    <p class="mt-3 max-w-[290px] text-center text-[0.8125rem] leading-[19px] text-toned">
+    <p class="mt-3 max-w-[290px] text-center text-[0.8125rem] leading-[19px] text-balance text-toned">
       {{ caption }}
     </p>
 
