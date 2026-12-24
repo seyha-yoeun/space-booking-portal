@@ -10,6 +10,8 @@
  *     <ConsolePanel …/>
  *   </div>
  */
+import { api } from '~/api'
+
 useHead({
   htmlAttrs: { class: 'dark' },
   // Dialogs, menus and toasts are teleported to <body>: give them the console's 13 px text too.
@@ -21,6 +23,29 @@ const nav = useConsoleNav()
 const searching = ref(false)
 const route = useRoute()
 watch(() => route.fullPath, () => (nav.open = false))
+
+// Sidebar badges: overdue checkouts for everyone, pending admin requests for super admins.
+// Pages that load these numbers also update them; this keeps them current everywhere else.
+const counts = useConsoleCounts()
+const session = useSession()
+async function refreshCounts() {
+  if (document.visibilityState === 'hidden') return
+  const [overdue, requests] = await Promise.allSettled([
+    api.admin.bookings.list({ status: 'CHECKOUT_OVERDUE', limit: 1 }),
+    session.isSuperAdmin.value ? api.auth.adminRequests() : Promise.resolve(null),
+  ])
+  counts.value = {
+    ...counts.value,
+    ...(overdue.status === 'fulfilled' ? { overdue: overdue.value.total } : {}),
+    ...(requests.status === 'fulfilled' && requests.value ? { adminRequests: requests.value.length } : {}),
+  }
+}
+let timer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  refreshCounts()
+  timer = setInterval(refreshCounts, 60_000)
+})
+onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
