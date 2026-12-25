@@ -80,3 +80,14 @@ server/utils/       upstream(), session cookies, refresh dedupe
 server/mock/        development mock of space-booking-api (mock mode only, never in the browser bundle)
 shared/             API types, domain rules, time and slot helpers (app and server)
 ```
+
+## Demo data on a local backend
+
+With space-booking-api running locally (docker compose services up, migrations and its own seeds applied),
+`npm run seed:demo` adds bookable demo data through the API: four places open 24 hours (and the seeded
+"Demo Library" opened 24 hours), eight members (`sokunthea@demo.local`, `visal@…`, `chenda@…`, `arjun@…`,
+`hannah@…`, `kanha@…`, `lucas@…`, `nary@…`, password `User@12345`) and bookings around the current time:
+checked in, completed, cancelled, check-in open and upcoming. Overdue checkouts and no-shows appear as time
+passes. New members' password codes are read from Mailpit (`http://localhost:8025`). Safe to re-run; it
+refuses non-localhost APIs. Settings: `SEED_API_URL`, `SEED_MAILPIT_URL`, `SEED_ADMIN_EMAIL`,
+`SEED_ADMIN_PASSWORD`, `SEED_MEMBER_PASSWORD`.
