@@ -46,14 +46,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
         </NuxtLink>
       </nav>
       <div class="ml-auto flex items-center gap-3 text-toned">
-        <UButton
-          to="/alerts"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-bell"
-          square
-          aria-label="Alerts"
-        />
+        <AlertsNotificationMenu />
         <UDropdownMenu
           :items="menu"
           :content="{ align: 'end' }"
