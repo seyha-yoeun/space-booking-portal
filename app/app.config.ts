@@ -1,8 +1,10 @@
 /**
  * Nuxt UI theme for Concept A. Semantic colours are set as CSS variables in
- * assets/css/main.css (light member app, `.dark` staff console); this file
- * tunes component geometry: ink buttons, 6 px controls, 8 px containers,
- * hairlines instead of shadows.
+ * assets/css/main.css (light, and `.dark` for the console and the member app's
+ * dark mode); this file tunes component geometry: ink buttons, 6 px controls,
+ * 8 px containers, hairlines instead of shadows. Control outlines use the
+ * `control` colour, a step stronger than container hairlines, so inputs and
+ * outline buttons stand off the page in both themes.
  *
  * Sizes used across the app:
  *  - member (light): buttons and inputs `lg` (40 px); the dock CTA `xl` (44 px)
@@ -26,7 +28,7 @@ export default defineAppConfig({
 
     button: {
       slots: {
-        base: 'transition-colors duration-150 disabled:opacity-45 aria-disabled:opacity-45',
+        base: 'transition-[color,background-color,box-shadow] duration-150 disabled:opacity-45 aria-disabled:opacity-45',
       },
       variants: {
         size: {
@@ -39,8 +41,8 @@ export default defineAppConfig({
       },
       compoundVariants: [
         { color: 'primary', variant: 'solid', class: 'font-semibold hover:bg-primary/85 active:bg-primary/80' },
-        { color: 'neutral', variant: 'outline', class: 'hover:bg-muted active:bg-elevated' },
-        { color: 'neutral', variant: 'ghost', class: 'text-toned hover:text-default hover:bg-muted' },
+        { color: 'neutral', variant: 'outline', class: 'ring-control hover:ring-control-hover hover:bg-muted active:bg-elevated' },
+        { color: 'neutral', variant: 'ghost', class: 'text-toned hover:text-default hover:bg-elevated active:bg-accented' },
         { color: 'error', variant: 'outline', class: 'ring-error/35' },
         // Icon-only buttons stay square at every height.
         { size: 'xs', square: true, class: 'w-6 px-0 justify-center' },
@@ -69,7 +71,7 @@ export default defineAppConfig({
         },
       },
       compoundVariants: [
-        { color: 'primary', variant: 'outline', class: 'focus-visible:ring-1 focus-visible:ring-inverted focus-visible:shadow-[0_0_0_3px_var(--sb-focus-halo)]' },
+        { color: 'primary', variant: 'outline', class: 'ring-control hover:ring-control-hover focus-visible:ring-1 focus-visible:ring-inverted focus-visible:shadow-[0_0_0_3px_var(--sb-focus-halo)]' },
         { color: 'error', highlight: true, class: 'focus-visible:shadow-[0_0_0_3px_color-mix(in_oklab,var(--ui-error)_14%,transparent)]' },
       ],
     },
@@ -83,7 +85,7 @@ export default defineAppConfig({
         },
       },
       compoundVariants: [
-        { color: 'primary', variant: 'outline', class: 'focus-visible:ring-1 focus-visible:ring-inverted focus-visible:shadow-[0_0_0_3px_var(--sb-focus-halo)]' },
+        { color: 'primary', variant: 'outline', class: 'ring-control hover:ring-control-hover focus-visible:ring-1 focus-visible:ring-inverted focus-visible:shadow-[0_0_0_3px_var(--sb-focus-halo)]' },
       ],
     },
 
@@ -96,14 +98,38 @@ export default defineAppConfig({
         },
       },
       compoundVariants: [
-        { color: 'primary', variant: 'outline', class: 'focus-visible:ring-1 focus-visible:ring-inverted focus-visible:shadow-[0_0_0_3px_var(--sb-focus-halo)]' },
+        { color: 'primary', variant: 'outline', class: 'ring-control hover:ring-control-hover focus-visible:ring-1 focus-visible:ring-inverted focus-visible:shadow-[0_0_0_3px_var(--sb-focus-halo)]' },
       ],
     },
 
     textarea: {
       compoundVariants: [
-        { color: 'primary', variant: 'outline', class: 'focus-visible:ring-1 focus-visible:ring-inverted focus-visible:shadow-[0_0_0_3px_var(--sb-focus-halo)]' },
+        { color: 'primary', variant: 'outline', class: 'ring-control hover:ring-control-hover focus-visible:ring-1 focus-visible:ring-inverted focus-visible:shadow-[0_0_0_3px_var(--sb-focus-halo)]' },
       ],
+    },
+
+    pinInput: {
+      compoundVariants: [
+        { color: 'primary', variant: 'outline', class: 'ring-control hover:ring-control-hover focus-visible:ring-1 focus-visible:ring-inverted focus-visible:shadow-[0_0_0_3px_var(--sb-focus-halo)]' },
+      ],
+    },
+
+    checkbox: {
+      slots: {
+        base: 'ring-control',
+      },
+    },
+
+    radioGroup: {
+      slots: {
+        base: 'ring-control',
+      },
+    },
+
+    switch: {
+      slots: {
+        base: 'data-[state=unchecked]:bg-control',
+      },
     },
 
     formField: {

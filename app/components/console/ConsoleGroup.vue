@@ -23,7 +23,7 @@ const hasMark = computed(() => Boolean(props.status || props.tone || props.mark)
     <h3 class="sticky top-0 z-[1]">
       <button
         type="button"
-        class="flex h-[34px] w-full items-center gap-2 border-b border-default bg-[#FAFAFA] px-4 text-left font-medium dark:bg-[#121215]"
+        class="flex h-[34px] w-full items-center gap-2 border-b border-default bg-muted px-4 text-left font-medium"
         :class="open ? 'text-highlighted' : 'text-toned'"
         :aria-expanded="open"
         :aria-controls="id"

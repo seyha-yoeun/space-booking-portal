@@ -30,7 +30,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
 </script>
 
 <template>
-  <div class="flex h-full w-full flex-col border-r border-default bg-[#FAFAFA] px-2.5 py-3 dark:bg-night-side">
+  <div class="flex h-full w-full flex-col border-r border-default bg-night-side px-2.5 py-3">
     <NuxtLink
       to="/admin"
       class="flex items-center gap-2 rounded-md px-2 py-1.5"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Staff console (dark, dense). Sidebar 232 px from lg; below that it slides in
+ * Staff console (always dark: every /admin/** route carries `colorMode: 'dark'`,
+ * added in nuxt.config, whatever the member preference; dense). Sidebar 232 px from lg; below that it slides in
  * from the left. Pages own everything right of the sidebar: ConsoleHeader,
  * optional ConsoleFilterBar, a scrolling list, and an optional ConsolePanel.
  *
@@ -13,10 +14,9 @@
 import { api } from '~/api'
 
 useHead({
-  htmlAttrs: { class: 'dark' },
   // Dialogs, menus and toasts are teleported to <body>: give them the console's 13 px text too.
   bodyAttrs: { class: 'text-console' },
-  meta: [{ name: 'theme-color', content: '#0B0B0C' }],
+  meta: [{ key: 'theme-color', name: 'theme-color', content: '#0B0B0C' }],
 })
 
 const nav = useConsoleNav()

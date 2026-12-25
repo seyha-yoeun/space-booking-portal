@@ -19,7 +19,7 @@ const sizeClass = computed(() => ({
 
 <template>
   <span
-    class="inline-grid flex-none place-items-center overflow-hidden rounded-full bg-[#EFEFEF] font-semibold text-toned dark:bg-[#26262C]"
+    class="inline-grid flex-none place-items-center overflow-hidden rounded-full bg-accented font-semibold text-toned ring-1 ring-default ring-inset"
     :class="sizeClass"
     :title="name ?? undefined"
   >

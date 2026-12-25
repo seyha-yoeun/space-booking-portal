@@ -1,19 +1,39 @@
 <script setup lang="ts">
 /**
- * Member app (light). Desktop: a 56 px top bar with the three destinations.
- * Phone: no top bar (pages carry their own back link) and a bottom tab bar.
- * Content is one 1200 px column; pages draw their own hairline sections.
+ * Member app (light or dark, see shell/ThemeToggle). One sticky top bar over a
+ * scrolling page: 56 px from md with the three destinations, 48 px on phones
+ * with the mark, the page title once it scrolls away, the bell and the avatar.
+ * Phones also get the bottom tab bar. Content is one 1200 px column; pages
+ * draw their own hairline sections and keep their own back link.
+ *
+ * Navigation answers the tap at once: `navPath` is the destination as soon as
+ * a navigation starts, and the direction between tabs (html[data-nav-dir])
+ * picks the slide of the page transition on phones (main.css).
  */
-import type { DropdownMenuItem } from '@nuxt/ui'
+const router = useRouter()
+const colorMode = useColorMode()
 
-const route = useRoute()
-const session = useSession()
+useHead({
+  meta: [{ key: 'theme-color', name: 'theme-color', content: computed(() => (colorMode.value === 'dark' ? '#0B0B0C' : '#FFFFFF')) }],
+})
 
-const menu = computed<DropdownMenuItem[][]>(() => [
-  [{ type: 'label', label: session.user.value?.name ?? '', description: session.user.value?.email }],
-  [{ label: 'Account', icon: 'i-lucide-circle-user', to: '/account' }],
-  [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: () => session.logout() }],
-])
+const navPath = ref(router.currentRoute.value.path)
+const tabIndex = (path: string) => MEMBER_TABS.findIndex(tab => isNavActive(tab, path))
+
+const stopBefore = router.beforeEach((to, from) => {
+  navPath.value = to.path
+  const a = tabIndex(from.path)
+  const b = tabIndex(to.path)
+  document.documentElement.dataset.navDir = a >= 0 && b >= 0 && a !== b ? (b > a ? 'forward' : 'back') : 'none'
+})
+const stopAfter = router.afterEach(() => (navPath.value = router.currentRoute.value.path))
+const stopError = router.onError(() => (navPath.value = router.currentRoute.value.path))
+onBeforeUnmount(() => {
+  stopBefore()
+  stopAfter()
+  stopError()
+  delete document.documentElement.dataset.navDir
+})
 </script>
 
 <template>
@@ -23,29 +43,41 @@ const menu = computed<DropdownMenuItem[][]>(() => [
       class="sr-only z-50 rounded-md bg-inverted px-3 py-2 text-inverted focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
     >Skip to content</a>
 
-    <header class="hidden h-14 flex-none items-center gap-10 border-b border-default px-10 md:flex">
+    <header
+      data-member-header
+      class="sticky top-0 z-30 flex h-(--ui-header-height) flex-none items-center gap-3 border-b border-default bg-default/85 pr-2 pl-4 backdrop-blur-xl backdrop-saturate-150 md:gap-10 md:px-10"
+    >
       <NuxtLink
         to="/"
         aria-label="Space Booking home"
+        class="flex-none rounded-md"
       >
-        <BrandMark />
+        <BrandMark
+          class="md:hidden"
+          :with-name="false"
+        />
+        <BrandMark class="max-md:hidden" />
       </NuxtLink>
+
+      <ShellPhoneTitle class="md:hidden" />
+
       <nav
-        class="flex gap-7 text-sm font-medium"
+        class="hidden h-full items-stretch gap-7 text-sm font-medium md:flex"
         aria-label="Main"
       >
         <NuxtLink
           v-for="item in MEMBER_NAV"
           :key="item.to"
           :to="item.to"
-          class="transition-colors"
-          :class="isNavActive(item, route.path) ? 'text-highlighted' : 'text-muted hover:text-default'"
-          :aria-current="isNavActive(item, route.path) ? 'page' : undefined"
+          class="flex items-center transition-colors duration-150"
+          :class="isNavActive(item, navPath) ? 'text-highlighted' : 'text-muted hover:text-default'"
+          :aria-current="isNavActive(item, navPath) ? 'page' : undefined"
         >
           {{ item.label }}
         </NuxtLink>
       </nav>
-      <div class="ml-auto flex items-center gap-3 text-toned">
+
+      <div class="ml-auto flex flex-none items-center gap-1 text-toned md:gap-3">
         <UButton
           to="/alerts"
           color="neutral"
@@ -54,46 +86,17 @@ const menu = computed<DropdownMenuItem[][]>(() => [
           square
           aria-label="Alerts"
         />
-        <UDropdownMenu
-          :items="menu"
-          :content="{ align: 'end' }"
-        >
-          <button
-            type="button"
-            class="rounded-full"
-            aria-label="Account menu"
-          >
-            <UserAvatar :name="session.user.value?.name" />
-          </button>
-        </UDropdownMenu>
+        <ShellAccountMenu />
       </div>
     </header>
 
     <main
       id="main"
-      class="mx-auto w-full max-w-[1200px] flex-1 px-5 pt-2 pb-28 md:px-10 md:pt-9 md:pb-24 xl:px-0"
+      class="mx-auto w-full max-w-[1200px] flex-1 px-5 pt-4 pb-28 md:px-10 md:pt-9 md:pb-24 xl:px-0"
     >
       <slot />
     </main>
 
-    <nav
-      class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-default bg-default/95 pb-safe backdrop-blur-sm md:hidden"
-      aria-label="Main"
-    >
-      <NuxtLink
-        v-for="tab in MEMBER_TABS"
-        :key="tab.to"
-        :to="tab.to"
-        class="flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors"
-        :class="isNavActive(tab, route.path) ? 'text-highlighted' : 'text-muted'"
-        :aria-current="isNavActive(tab, route.path) ? 'page' : undefined"
-      >
-        <UIcon
-          :name="tab.icon"
-          class="size-[22px]"
-        />
-        {{ tab.label }}
-      </NuxtLink>
-    </nav>
+    <ShellTabBar :path="navPath" />
   </div>
 </template>
