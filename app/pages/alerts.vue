@@ -13,7 +13,7 @@ import type { AlertFilter } from '~/components/alerts/-alerts'
 import { ALERT_FILTERS, groupAlerts, groupByDay, isUnread, isUpcoming, matchesFilter, parseFilter, useAlertsSeen } from '~/components/alerts/-alerts'
 import { useFeed } from '~/components/alerts/-feed'
 
-definePageMeta({ access: 'member', keepalive: true })
+definePageMeta({ access: 'member', keepalive: true, scrollToTop: false })
 useHead({ title: 'Alerts' })
 
 type Tab = 'alerts' | 'activity'
@@ -72,6 +72,8 @@ onActivated(() => {
   seenBefore.value = seenAt.value
   markSeen()
   void feed.value.refresh()
+  const other = feed.value === alerts ? activity : alerts
+  if (other.loaded.value) void other.refresh()
   void telegram.refresh()
 })
 
