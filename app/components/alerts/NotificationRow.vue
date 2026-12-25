@@ -1,63 +1,98 @@
 <script setup lang="ts">
 /**
- * One alert the member was sent (or will be): icon and title from the
- * notification template, the channel, delivery status with its tone, a mono
- * stamp, and a link to the booking it is about.
+ * One alert the member was sent (or will be): a tone-tinted icon, the title,
+ * the booking it is about, how it went out (channel + delivery state) and when.
+ * The whole row opens the booking pass when there is one.
+ * `compact` (bell menu): no delivery line, relative stamps.
  */
 import type { NotificationResponse } from '#shared/types/api'
+import { NuxtLink } from '#components'
+import { VIEWER_TZ, alertAt } from './-alerts'
 
-const props = defineProps<{ item: NotificationResponse, now: Date }>()
+const props = withDefaults(defineProps<{
+  item: NotificationResponse
+  /** Arrived since the member last looked. */
+  unread?: boolean
+  /** Due later (reads "Due 23:00"). */
+  upcoming?: boolean
+  compact?: boolean
+}>(), { unread: false, upcoming: false, compact: false })
 
-const viewerTz = Intl.DateTimeFormat().resolvedOptions().timeZone
 const type = computed(() => NOTIFICATION_TYPE[props.item.type])
 const channel = computed(() => NOTIFICATION_CHANNEL[props.item.channel])
 const delivery = computed(() => NOTIFICATION_STATUS[props.item.status])
-const at = computed(() => props.item.sentAt ?? props.item.scheduledAt)
-const stamp = computed(() => `${fmtDay(at.value, viewerTz, props.now)} ${fmtTime(at.value, viewerTz)}`)
+const at = computed(() => alertAt(props.item))
+const dayKey = computed(() => localDateKey(at.value, VIEWER_TZ))
 </script>
 
 <template>
-  <div class="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 border-b border-default py-4 md:grid-cols-[1.5rem_minmax(0,1fr)_auto] md:items-center md:gap-x-4">
-    <UIcon
-      :name="type.icon"
-      class="mt-0.5 size-[18px] text-muted md:mt-0 md:self-start md:translate-y-0.5"
+  <component
+    :is="item.bookingId ? NuxtLink : 'div'"
+    :to="item.bookingId ? `/bookings/${item.bookingId}` : undefined"
+    class="group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-md px-2"
+    :class="[
+      compact ? 'py-2.5' : '-mx-2 py-3 md:gap-x-4',
+      item.bookingId && 'transition-colors duration-150 hover:bg-muted focus-visible:outline-offset-0',
+    ]"
+  >
+    <AlertsIconCircle
+      :icon="type.icon"
+      :tone="type.tone"
+      :unread="unread"
+      class="row-span-3"
     />
-    <div class="min-w-0">
-      <p class="text-[0.9375rem] font-medium text-highlighted">
-        {{ type.label }}
-      </p>
-      <p class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] text-muted">
-        <span class="inline-flex items-center gap-1.5">
-          <UIcon
-            :name="channel.icon"
-            class="size-3.5"
-          />{{ channel.label }}
-        </span>
-        <span aria-hidden="true">·</span>
-        <StatusDot
-          :tone="delivery.tone"
-          :label="delivery.label"
-          :class="item.status === 'FAILED' ? TONE.overdue.text : 'text-toned'"
-        />
-      </p>
-      <time
-        :datetime="at"
-        class="mt-1 block font-mono text-xs text-muted"
-      ><span
-        v-if="item.status === 'PENDING'"
-        class="font-sans text-[0.8125rem]"
-      >Due </span>{{ stamp }}</time>
-    </div>
-    <NuxtLink
-      v-if="item.bookingId"
-      :to="`/bookings/${item.bookingId}`"
-      class="col-start-2 mt-2 inline-flex items-center gap-0.5 justify-self-start rounded-sm text-[0.8125rem] font-medium text-toned hover:text-default md:col-start-3 md:mt-0"
+
+    <p
+      class="min-w-0 pt-0.5 text-sm leading-5 font-medium text-highlighted"
+      :class="compact && 'truncate'"
     >
-      View booking
-      <UIcon
-        name="i-lucide-chevron-right"
-        class="size-4"
+      <span
+        v-if="unread"
+        class="sr-only"
+      >New: </span>
+      {{ type.label }}
+    </p>
+
+    <span class="flex items-center gap-2 justify-self-end pt-0.5">
+      <AlertsRowTime
+        :at="at"
+        :due="upcoming"
+        :relative="compact && !upcoming"
       />
-    </NuxtLink>
-  </div>
+      <UIcon
+        v-if="item.bookingId && !compact"
+        name="i-lucide-chevron-right"
+        class="-mr-1 hidden size-4 text-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
+        aria-hidden="true"
+      />
+    </span>
+
+    <AlertsBookingContext
+      v-if="item.bookingId"
+      :booking-id="item.bookingId"
+      :day-key="dayKey"
+      :truncate="compact"
+      class="col-span-2 col-start-2 mt-0.5"
+      :class="!compact && 'sm:col-span-1'"
+    />
+
+    <p
+      v-if="!compact"
+      class="col-span-2 col-start-2 mt-1 flex items-center gap-2 text-xs text-muted sm:mt-0.5 sm:justify-self-end"
+      :class="item.bookingId ? 'sm:col-span-1 sm:col-start-3 sm:row-start-2' : 'sm:col-span-2'"
+    >
+      <UIcon
+        :name="channel.icon"
+        class="size-3.5 flex-none"
+        aria-hidden="true"
+      />
+      <span class="sr-only">{{ channel.label }}:</span>
+      <StatusDot
+        :tone="delivery.tone"
+        :label="delivery.label"
+        class="gap-1.5"
+        :class="item.status === 'FAILED' ? TONE.overdue.text : 'text-toned'"
+      />
+    </p>
+  </component>
 </template>

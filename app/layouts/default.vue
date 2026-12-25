@@ -78,14 +78,7 @@ onBeforeUnmount(() => {
       </nav>
 
       <div class="ml-auto flex flex-none items-center gap-1 text-toned md:gap-3">
-        <UButton
-          to="/alerts"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-bell"
-          square
-          aria-label="Alerts"
-        />
+        <AlertsNotificationMenu />
         <ShellAccountMenu />
       </div>
     </header>
