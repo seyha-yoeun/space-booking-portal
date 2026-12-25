@@ -16,7 +16,7 @@ const confirm = useConfirm()
 const toast = useToast()
 const linking = useAction()
 const unlinking = useAction()
-const { data: status, error, pending, refresh } = useLoader(() => api.telegram.status())
+const { data: status, error, pending, refresh } = useLoader(() => api.telegram.status(), { revalidateOnActivate: true })
 
 const link = ref<TelegramLinkResponse | null>(null)
 const polling = ref(false)

@@ -1,6 +1,12 @@
 <script setup lang="ts">
-definePageMeta({ access: 'member' })
+/**
+ * Account settings for members. A kept-alive tab: switching away and back
+ * keeps open forms and the scroll position; each section refreshes quietly
+ * when its data is older than 30 s.
+ */
+definePageMeta({ access: 'member', keepalive: true, scrollToTop: false })
 useHead({ title: 'Account' })
+useTabScroll()
 
 const session = useSession()
 </script>

@@ -46,11 +46,10 @@ const props = withDefaults(defineProps<{ dense?: boolean }>(), { dense: false })
 
 const session = useSession()
 const confirm = useConfirm()
-const now = useNow(60_000)
 const { busy, run } = useAction()
 const revoking = ref<string | null>(null)
 
-const { data, error, pending, refresh } = useLoader(() => api.me.sessions())
+const { data, error, pending, refresh } = useLoader(() => api.me.sessions(), { revalidateOnActivate: true })
 const rows = computed(() => [...(data.value ?? [])]
   .sort((a, b) => Number(b.current) - Number(a.current) || b.lastActiveAt.localeCompare(a.lastActiveAt))
   .map(s => ({ ...s, agent: describeAgent(s.userAgent) })))
@@ -133,10 +132,7 @@ async function signOutEverywhere() {
               >{{ displayIp(s.ip) }}</span><span
                 v-if="s.ip"
                 aria-hidden="true"
-              > · </span><time
-                :datetime="s.lastActiveAt"
-                :title="fmtStamp(s.lastActiveAt)"
-              >Last active {{ fmtRelative(s.lastActiveAt, now) }}</time>
+              > · </span><AccountLastActive :at="s.lastActiveAt" />
             </p>
           </div>
           <UButton

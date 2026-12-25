@@ -1,40 +1,34 @@
 <script setup lang="ts">
 /**
- * The member's next booking as one quiet hairline row linking to its pass:
- * "Today · Orussey Night Desk · S3 · 19:00–21:00 · Check-in opens 18:45".
+ * The member's most urgent booking as one quiet hairline row linking to its
+ * pass: "Today · Orussey Night Desk · S3 · 19:00–21:00 · Check-in opens 18:45".
+ * Owns its clock, so the countdown re-renders this row only.
  */
-import type { BookingResponse } from '#shared/types/api'
-import { CHECKIN_EARLY_MINUTES } from '#shared/domain'
+import type { BookingPolicy, BookingResponse } from '#shared/types/api'
+import { liveLine } from '~/components/bookings/-booking'
 import { dayWords } from './-format'
 
-const props = defineProps<{ booking: BookingResponse, now: Date }>()
+const props = defineProps<{ booking: BookingResponse, policy: BookingPolicy }>()
 
+const now = useNow(15_000)
 const tz = computed(() => props.booking.seat.timezone)
-const day = computed(() => {
+const day = useStableComputed(() => {
   const key = localDateKey(props.booking.startAt, tz.value)
-  const today = localDateKey(props.now, tz.value)
+  const today = localDateKey(now.value, tz.value)
   if (key === today) return 'Today'
   return key === addDaysToKey(today, 1) ? 'Tomorrow' : dayWords(key).short
 })
-
-const state = computed(() => {
-  const b = props.booking
-  const t = props.now.getTime()
-  if (b.status === 'CHECKED_IN') return 'In your seat'
-  if (b.status === 'CHECKOUT_OVERDUE') return 'Check out now'
-  const opens = new Date(b.startAt).getTime() - CHECKIN_EARLY_MINUTES * MINUTE
-  return t < opens ? `Check-in opens ${fmtTime(new Date(opens), tz.value)}` : 'Check-in is open'
-})
+const line = useStableComputed(() => liveLine(props.booking, props.policy, now.value))
 </script>
 
 <template>
   <NuxtLink
     :to="`/bookings/${booking.id}`"
     class="group -mx-3 flex items-center gap-3 rounded-md px-3 py-3 text-[0.8125rem] text-toned transition-colors duration-150 hover:bg-muted md:text-sm"
-    :aria-label="`Your next booking: ${day}, ${booking.seat.placeName}, seat ${booking.seat.label}, ${fmtRange(booking.startAt, booking.endAt, tz)}. ${state}. Open the pass.`"
+    :aria-label="`Your next booking: ${day}, ${booking.seat.placeName}, seat ${booking.seat.label}, ${fmtRange(booking.startAt, booking.endAt, tz)}. ${line.text}. Open the pass.`"
   >
     <StatusDot
-      :tone="BOOKING_STATUS[booking.status].tone"
+      :tone="line.tone"
       class="self-start pt-[7px] sm:self-center sm:pt-0"
     />
     <span class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
@@ -65,7 +59,7 @@ const state = computed(() => {
           class="text-dimmed"
           aria-hidden="true"
         >·</span>
-        <span class="text-muted">{{ state }}</span>
+        <span :class="line.urgent ? `${TONE[line.tone].text} font-medium` : 'text-muted'">{{ line.text }}</span>
       </span>
     </span>
     <UIcon

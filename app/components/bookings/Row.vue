@@ -2,7 +2,8 @@
 /**
  * One booking in the member's list, drawn as a hairline row: seat labels in
  * mono, the day, place, time, and the one thing to know now
- * ("Check in now · 11 min left"). Opens the pass.
+ * ("Check in now · 11 min left"). Opens the pass. Owns its clock, so a
+ * countdown re-renders this row only; the list re-renders when it reorders.
  */
 import type { BookingPolicy } from '#shared/types/api'
 import { durationLong, liveLine, longDay, type BookingGroup } from './-booking'
@@ -10,14 +11,16 @@ import { durationLong, liveLine, longDay, type BookingGroup } from './-booking'
 const props = defineProps<{
   group: BookingGroup
   policy: BookingPolicy
-  now: Date
 }>()
+
+const now = useNow(15_000)
 
 const b = computed(() => props.group.primary)
 const tz = computed(() => b.value.seat.timezone)
 const multi = computed(() => props.group.labels.length > 1)
-const line = computed(() => liveLine(b.value, props.policy, props.now))
-const day = computed(() => longDay(b.value.startAt, tz.value, props.now))
+const line = useStableComputed(() => liveLine(b.value, props.policy, now.value))
+const day = computed(() => longDay(b.value.startAt, tz.value, now.value))
+const shortDay = computed(() => fmtDay(b.value.startAt, tz.value, now.value))
 const duration = computed(() => durationLong(minutesBetween(b.value.startAt, b.value.endAt)))
 const label = computed(() =>
   `${props.group.labels.join(', ')}, ${b.value.seat.placeName}, ${day.value}, ${fmtRange(b.value.startAt, b.value.endAt, tz.value)}. ${line.value.text}`,
@@ -37,7 +40,7 @@ const label = computed(() =>
 
     <span class="min-w-0">
       <span class="block truncate text-[0.8125rem] text-muted">
-        <span class="hidden md:inline">{{ day }}</span><span class="md:hidden">{{ fmtDay(b.startAt, tz, now) }} · <TimeRange
+        <span class="hidden md:inline">{{ day }}</span><span class="md:hidden">{{ shortDay }} · <TimeRange
           :start="b.startAt"
           :end="b.endAt"
           :timezone="tz"
