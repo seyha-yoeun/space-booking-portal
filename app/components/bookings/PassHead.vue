@@ -11,20 +11,22 @@ const props = defineProps<{
   bookings: BookingResponse[]
   place: PlaceDetailResponse | null
   area: string | null
-  now: Date
 }>()
+
+const now = useNow(60_000)
 
 const b = computed(() => props.bookings[0]!)
 const tz = computed(() => b.value.seat.timezone)
 const labels = computed(() => props.bookings.map(x => x.seat.label).join(', '))
 const multi = computed(() => props.bookings.length > 1)
+const day = computed(() => longDay(b.value.startAt, tz.value, now.value))
 const address = computed(() => [props.place?.address, props.area].filter(Boolean).join(' · '))
 </script>
 
 <template>
   <header>
     <p class="text-[0.8125rem] text-muted">
-      {{ longDay(b.startAt, tz, now) }}
+      {{ day }}
     </p>
     <h1 class="mt-1 text-title text-highlighted md:text-[26px] md:leading-8">
       {{ b.seat.placeName }}

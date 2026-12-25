@@ -42,9 +42,16 @@ watch(term, (v) => {
 
 const { data, error, pending, refresh } = useLoader(() => {
   const q: PlaceQuery = { page: page.value, limit: LIMIT, type: view.value === 'all' ? undefined : view.value, search: term.value || undefined }
-  if (sort.value === 'newest') Object.assign(q, { sortBy: 'createdAt', order: 'DESC' })
+  Object.assign(q, sort.value === 'newest' ? { sortBy: 'createdAt', order: 'DESC' } : { sortBy: 'name', order: 'ASC' })
   return api.places.list(q)
 }, { watch: [view, sort, page, term] })
+
+/**
+ * The rows in a fixed order: active places first (GET /places lists only active
+ * ones, so this guards the rule rather than reorders), then the API's order
+ * (name or newest, ties broken by id on the server). Array sort is stable.
+ */
+const rows = computed(() => (data.value ? [...data.value.items].sort((a, b) => Number(b.isActive) - Number(a.isActive)) : []))
 
 const viewItems = [
   { value: 'all' as const, label: 'All' },
@@ -195,7 +202,7 @@ function onCreated(place: PlaceDetailResponse) {
         </EmptyState>
         <template v-else-if="data">
           <AdminCatalogPlaceRow
-            v-for="place in data.items"
+            v-for="place in rows"
             :key="place.id"
             :place="place"
             :cols="cols"

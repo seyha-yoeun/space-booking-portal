@@ -145,3 +145,17 @@ export function listLabels(labels: string[]): string {
   if (labels.length <= 1) return labels[0] ?? ''
   return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
 }
+
+/**
+ * Where a place goes in the list at `now`: open now first, then by its next
+ * opening (soonest first), then places with no opening in the next week or
+ * no known hours; ties by name.
+ */
+export function placeOrderKey(p: PlaceDetailResponse | null | undefined, now: number): { group: number, at: number } {
+  if (!p) return { group: 2, at: 0 }
+  const today = localDateKey(now, p.timezone)
+  const windows = openingWindows(p.openingHours, p.closures, p.timezone, addDaysToKey(today, -1), addDaysToKey(today, 8))
+  if (windows.some(w => w.start <= now && now < w.end)) return { group: 0, at: 0 }
+  const next = windows.find(w => w.start > now)
+  return next ? { group: 1, at: next.start } : { group: 2, at: 0 }
+}

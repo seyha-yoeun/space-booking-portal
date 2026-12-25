@@ -12,7 +12,7 @@ import { api } from '~/api'
 withDefaults(defineProps<{ dense?: boolean }>(), { dense: false })
 
 const route = useRoute()
-const { data: profile, error, pending, refresh } = useLoader(() => api.me.get())
+const { data: profile, error, pending, refresh } = useLoader(() => api.me.get(), { revalidateOnActivate: true })
 const member = computed(() => profile.value?.role === 'USER')
 
 interface SectionDef extends AccountIndexItem { title: string, description: string, memberOnly?: boolean, danger?: boolean }

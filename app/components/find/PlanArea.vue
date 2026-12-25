@@ -1,26 +1,29 @@
 <script setup lang="ts">
 /**
  * One area of the plan: name, "Floor 2 · description", "4 free", and its
- * seats. Hovering or focusing a seat asks for its day (`inspect`) so the
- * tooltip can say when it is free.
+ * seats. Takes the area's own selection as a primitive (`selected`), so
+ * choosing a seat elsewhere does not re-render this area.
  */
-import type { PlanArea } from './-plan'
+import type { SeatTileState } from '~/components/SeatTile.vue'
+import type { PlanArea, PlanSeat } from './-plan'
 import { matchesFilters } from './-plan'
 
 const props = defineProps<{
   area: PlanArea
-  selected: readonly string[]
+  /** Ids of the selected seats in this area, comma-joined ('' for none). */
+  selected: string
   /** No more seats can be added: free seats look free but do not respond. */
   locked: boolean
   filters: readonly string[]
-  details: Readonly<Record<string, string>>
   size: 'sm' | 'md'
 }>()
 
-defineEmits<{ toggle: [id: string], inspect: [id: string] }>()
+defineEmits<{ toggle: [id: string] }>()
 
-function tileState(id: string, state: 'free' | 'booked' | 'off') {
-  return state === 'free' && props.selected.includes(id) ? 'selected' : state
+const chosen = computed(() => new Set(props.selected ? props.selected.split(',') : []))
+
+function tileState(s: PlanSeat): SeatTileState {
+  return s.state === 'free' && chosen.value.has(s.id) ? 'selected' : s.state
 }
 </script>
 
@@ -48,25 +51,18 @@ function tileState(id: string, state: 'free' | 'booked' | 'off') {
       class="mt-3 flex flex-wrap gap-1.5 md:mt-[18px] md:grid md:grid-cols-[repeat(var(--cols),3.5rem)] md:gap-2"
       :style="{ '--cols': area.columns }"
     >
-      <div
+      <FindPlanSeat
         v-for="s in area.seats"
+        :id="s.id"
         :key="s.id"
-        class="transition-opacity duration-150"
-        :class="s.state === 'free' && !selected.includes(s.id) && !matchesFilters(s, filters) ? 'opacity-35' : ''"
-        @pointerenter="$emit('inspect', s.id)"
-        @focusin="$emit('inspect', s.id)"
-      >
-        <SeatTile
-          :label="s.label"
-          :state="tileState(s.id, s.state)"
-          :size="size"
-          :features="null"
-          :hint="s.hint"
-          :detail="details[s.id]"
-          :locked="locked && !selected.includes(s.id)"
-          @toggle="$emit('toggle', s.id)"
-        />
-      </div>
+        :label="s.label"
+        :state="tileState(s)"
+        :hint="s.hint"
+        :size="size"
+        :locked="locked && !chosen.has(s.id)"
+        :dimmed="s.state === 'free' && !chosen.has(s.id) && !matchesFilters(s, filters)"
+        @toggle="$emit('toggle', $event)"
+      />
     </div>
   </section>
 </template>

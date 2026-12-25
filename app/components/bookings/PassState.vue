@@ -14,11 +14,13 @@ const props = defineProps<{
   window: CheckInWindow
   policy: BookingPolicy
   checkedInAt: string | null
-  now: Date
 }>()
 
+// The pass's fastest clock lives here, with the countdown and the bar it moves.
+const now = useNow(5_000)
+
 const tz = computed(() => props.booking.seat.timezone)
-const t = computed(() => props.now.getTime())
+const t = computed(() => now.value.getTime())
 const start = computed(() => Date.parse(props.booking.startAt))
 const end = computed(() => Date.parse(props.booking.endAt))
 const at = (ms: number) => fmtTime(new Date(ms), tz.value)

@@ -3,26 +3,32 @@
  * from GET /seats/:id/availability for the opening hours of the chosen day.
  * Fetched lazily the first time a seat is hovered or focused, and cached per
  * seat and day; until then the line says what the plan already knows.
+ *
+ * Each seat reads its own line (`describe`) from a shallow-reactive cache, so
+ * an answer for one seat re-renders that seat only; the page provides the
+ * store (SEAT_DETAILS) and <FindPlanSeat> injects it.
  * (The leading "-" keeps Nuxt from registering this file as a component.)
  */
-import type { Ref } from 'vue'
+import type { InjectionKey, Ref } from 'vue'
 import type { PlaceDetailResponse, SeatAvailabilityResponse } from '#shared/types/api'
 import { addDaysToKey, ceilToSlot, fmtTime, localDateKey, openingWindows, zonedToUtc } from '#shared/utils/time'
 import { api } from '~/api'
 import { policyOf, relativeDay } from './-format'
-import type { PlanArea } from './-plan'
+import type { PlanSeatState } from './-plan'
 
 interface Window { startAt: string, endAt: string }
+
+export type SeatDetails = ReturnType<typeof useSeatDetails>
+export const SEAT_DETAILS: InjectionKey<SeatDetails> = Symbol('seat-details')
 
 export function useSeatDetails(opts: {
   place: Ref<PlaceDetailResponse | null>
   date: Ref<string | null>
   startAt: Ref<string | null>
   endAt: Ref<string | null>
-  areas: Ref<PlanArea[]>
   now: Ref<Date>
 }) {
-  const cache = ref<Record<string, SeatAvailabilityResponse | null>>({})
+  const cache = shallowReactive(new Map<string, SeatAvailabilityResponse | null>())
   const inflight = new Set<string>()
 
   /** The chosen day's opening hours around the chosen time, kept within that local day. */
@@ -50,16 +56,19 @@ export function useSeatDetails(opts: {
     const w = window.value
     if (!w) return
     const key = keyOf(seatId, w)
-    if (key in cache.value || inflight.has(key)) return
+    if (cache.has(key) || inflight.has(key)) return
     inflight.add(key)
     api.seats.availability(seatId, w.startAt, w.endAt).then(
-      (a) => { cache.value = { ...cache.value, [key]: a } },
-      () => { cache.value = { ...cache.value, [key]: null } },
+      (a) => { cache.set(key, a) },
+      () => { cache.set(key, null) },
     ).finally(() => inflight.delete(key))
   }
 
-  function describe(state: 'free' | 'booked' | 'off', a: SeatAvailabilityResponse | null | undefined, w: Window | null): string {
+  /** The tooltip line for one seat; reactive on that seat's cache entry only. */
+  function describe(seatId: string, state: PlanSeatState): string {
     if (state === 'off') return 'Out of service'
+    const w = window.value
+    const a = w ? cache.get(keyOf(seatId, w)) : null
     const p = opts.place.value
     const s = opts.startAt.value
     const e = opts.endAt.value
@@ -83,19 +92,10 @@ export function useSeatDetails(opts: {
     return `Free ${fmtTime(new Date(from), tz)}–${fmtTime(new Date(to), tz)} ${day}`
   }
 
-  const details = computed<Record<string, string>>(() => {
-    const w = window.value
-    const out: Record<string, string> = {}
-    for (const area of opts.areas.value) {
-      for (const seat of area.seats) out[seat.id] = describe(seat.state, w ? cache.value[keyOf(seat.id, w)] : null, w)
-    }
-    return out
-  })
-
   /** Forget cached days, e.g. after a booking conflict showed the plan was stale. */
   function reset() {
-    cache.value = {}
+    cache.clear()
   }
 
-  return { details, inspect, reset }
+  return { describe, inspect, reset }
 }

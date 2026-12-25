@@ -89,6 +89,64 @@ export function phaseOf(status: BookingStatus, endAt: string, window: CheckInWin
 /** Phases where the member should act now; these rows go first. */
 export const ACTION_PHASES: Phase[] = ['overdue', 'ended', 'checkin']
 
+// ── What comes first ─────────────────────────────────────────────────────
+
+/**
+ * Urgency, most urgent first: 0 check out now (overdue or ended), 1 in your
+ * seat, 2 check in now, 3 check-in just closed (being released), 4 later
+ * today, 5 a later day. Ranks below `LATER_RANK` happen now.
+ */
+export function urgencyOf(b: BookingResponse, policy: BookingPolicy, now: number): number {
+  switch (phaseOf(b.status, b.endAt, checkInWindow(b, policy), now)) {
+    case 'overdue':
+    case 'ended':
+      return 0
+    case 'in':
+      return 1
+    case 'checkin':
+      return 2
+    case 'late':
+      return 3
+    case 'upcoming':
+      return localDateKey(b.startAt, b.seat.timezone) === localDateKey(now, b.seat.timezone) ? 4 : 5
+    default:
+      return 6
+  }
+}
+
+/** The first rank of the "Later" section (later today, then later days). */
+export const LATER_RANK = 4
+
+export interface UrgentOrder {
+  /** Keys of what happens now (check out, in your seat, check in), most urgent first. */
+  now: string[]
+  /** Keys of the rest, by start time. */
+  later: string[]
+}
+
+/** Upcoming groups split into Now and Later, each most urgent first, then by start and seat. */
+export function urgentOrder(groups: BookingGroup[], policyFor: (placeId: string) => BookingPolicy, now: number): UrgentOrder {
+  const ranked = groups.map((g) => {
+    const b = g.primary
+    return { key: g.key, rank: urgencyOf(b, policyFor(b.seat.placeId), now), at: Date.parse(b.startAt), end: Date.parse(b.endAt), label: b.seat.label }
+  })
+  ranked.sort((a, b) => a.rank - b.rank
+    || (a.rank === 0 ? a.end - b.end : a.at - b.at)
+    || a.label.localeCompare(b.label, 'en', { numeric: true }))
+  return {
+    now: ranked.filter(r => r.rank < LATER_RANK).map(r => r.key),
+    later: ranked.filter(r => r.rank >= LATER_RANK).map(r => r.key),
+  }
+}
+
+/** The single most urgent booking (for "Your next booking"), or null. */
+export function mostUrgent(list: BookingResponse[], policyFor: (placeId: string) => BookingPolicy, now: number): BookingResponse | null {
+  const groups = groupBookings(list)
+  const first = urgentOrder(groups, policyFor, now)
+  const key = first.now[0] ?? first.later[0]
+  return groups.find(g => g.key === key)?.primary ?? null
+}
+
 /** "11 min", "1 h 12 min": time left, rounded up so the last minute reads "1 min". */
 export function timeLeft(ms: number): string {
   return fmtDuration(Math.max(1, Math.ceil(ms / MINUTE)))

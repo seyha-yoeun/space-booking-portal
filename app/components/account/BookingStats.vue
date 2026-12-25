@@ -4,7 +4,7 @@ import { api } from '~/api'
 /** GET /users/me/summary as a hairline stat row (no cards): bookings, hours, no-shows, favourite place. */
 const props = withDefaults(defineProps<{ dense?: boolean }>(), { dense: false })
 
-const { data, error, pending, refresh } = useLoader(() => api.me.summary())
+const { data, error, pending, refresh } = useLoader(() => api.me.summary(), { revalidateOnActivate: true })
 
 const hours = computed(() => {
   const h = data.value?.hoursBooked ?? 0

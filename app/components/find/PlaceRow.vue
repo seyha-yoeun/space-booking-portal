@@ -1,20 +1,15 @@
 <script setup lang="ts">
 /**
- * One place in the list: name, type · address, and today's hours. The hours
- * come from the place's detail, which loads after the list, so the right-hand
- * side shows a skeleton until it arrives.
+ * One place in the list: name, type · address, and its open state now. The
+ * state comes from the place's detail (null when it could not load: the row
+ * then shows no hours) and keeps itself current in <FindOpenNow>.
  */
 import type { PlaceDetailResponse, PlaceResponse } from '#shared/types/api'
-import { openStatus } from './-format'
 
-const props = defineProps<{
+defineProps<{
   place: PlaceResponse
-  /** undefined = still loading; null = could not load. */
-  detail: PlaceDetailResponse | null | undefined
-  now: Date
+  detail: PlaceDetailResponse | null
 }>()
-
-const status = computed(() => (props.detail ? openStatus(props.detail, props.now) : null))
 </script>
 
 <template>
@@ -33,26 +28,18 @@ const status = computed(() => (props.detail ? openStatus(props.detail, props.now
             aria-hidden="true"
           >·</span>{{ place.address }}
         </p>
-        <div class="mt-1.5 text-[0.8125rem] md:hidden">
-          <FindOpenStatus
-            v-if="status"
-            :status="status"
-          />
-          <USkeleton
-            v-else-if="detail === undefined"
-            class="h-3.5 w-32"
-          />
+        <div
+          v-if="detail"
+          class="mt-1.5 text-[0.8125rem] md:hidden"
+        >
+          <FindOpenNow :place="detail" />
         </div>
       </div>
-      <div class="hidden flex-none text-sm md:block">
-        <FindOpenStatus
-          v-if="status"
-          :status="status"
-        />
-        <USkeleton
-          v-else-if="detail === undefined"
-          class="h-4 w-36"
-        />
+      <div
+        v-if="detail"
+        class="hidden flex-none text-sm md:block"
+      >
+        <FindOpenNow :place="detail" />
       </div>
       <UIcon
         name="i-lucide-chevron-right"

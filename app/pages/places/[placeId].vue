@@ -3,14 +3,19 @@
  * Choose a seat (boards 2 and 3): the time bar, the seat plan for that window,
  * the place's facts, and the dock that reserves the selection.
  * The time lives in the URL (?date=YYYY-MM-DD&start=HH:mm&for=<minutes>).
+ *
+ * Rendering is scoped: the minute clock reaches this template only through
+ * `choice` and `nextOpen`, which keep their value until a start time actually
+ * passes; the open state, facts and dock run their own clocks; seats take
+ * primitive props and read their tooltip lines from the SEAT_DETAILS store.
  */
 import type { PageResponse } from '#shared/types/api'
 import { MAX_SEATS_PER_BOOKING } from '#shared/domain'
 import { api } from '~/api'
 import { resolveChoice, type TimeSummary } from '~/components/find/-choice'
-import { dayWords, durationWords, listLabels, openStatus, policyOf } from '~/components/find/-format'
+import { dayWords, durationWords, listLabels, policyOf } from '~/components/find/-format'
 import { buildPlan, featureFilters, naturalCompare } from '~/components/find/-plan'
-import { useSeatDetails } from '~/components/find/-use-seat-details'
+import { SEAT_DETAILS, useSeatDetails } from '~/components/find/-use-seat-details'
 
 definePageMeta({ access: 'member' })
 
@@ -62,7 +67,7 @@ const want = computed(() => ({
   start: first(route.query.start),
   minutes: Number.parseInt(first(route.query.for) ?? '', 10) || null,
 }))
-const choice = computed(() => (place.data.value ? resolveChoice(place.data.value, want.value, now.value.getTime()) : null))
+const choice = useStableComputed(() => (place.data.value ? resolveChoice(place.data.value, want.value, now.value.getTime()) : null))
 const todayKey = computed(() => (place.data.value ? localDateKey(now.value, place.data.value.timezone) : ''))
 
 function choose(patch: Partial<{ date: string, start: string, minutes: number }>) {
@@ -166,12 +171,11 @@ const seatDetails = useSeatDetails({
   date: computed(() => choice.value?.date ?? null),
   startAt,
   endAt,
-  areas: plan,
   now,
 })
+provide(SEAT_DETAILS, seatDetails)
 
 // ── Header ─────────────────────────────────────────────────────────────────
-const status = computed(() => (place.data.value ? openStatus(place.data.value, now.value, 'header') : null))
 const facts = useTemplateRef<HTMLElement>('facts')
 function showFacts() {
   facts.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -190,7 +194,7 @@ const heading = computed(() => {
 const limitText = computed(() => (limit.value === 0 ? 'Limit reached' : limit.value === 1 ? '1 seat' : `Up to ${limit.value} seats`))
 
 /** Where the closed state points: the next day with bookable times. */
-const nextOpen = computed(() => {
+const nextOpen = useStableComputed(() => {
   const c = choice.value
   const p = place.data.value
   if (!c || !p) return null
@@ -292,15 +296,15 @@ async function reserve() {
         :title="place.data.value.name"
       >
         <template #meta>
-          <span
-            v-if="status"
-            class="inline-flex items-center gap-x-2.5 max-md:basis-full md:order-last"
-          >
+          <span class="inline-flex items-center gap-x-2.5 max-md:basis-full md:order-last">
             <span
               class="hidden text-dimmed md:inline"
               aria-hidden="true"
             >·</span>
-            <FindOpenStatus :status="status" />
+            <FindOpenNow
+              :place="place.data.value"
+              variant="header"
+            />
           </span>
           <span class="hidden md:inline">{{ PLACE_TYPE[place.data.value.type].label }}</span>
           <span
@@ -496,10 +500,8 @@ async function reserve() {
             :selected="selected"
             :locked="locked"
             :filters="filters"
-            :details="seatDetails.details.value"
             :busy="windowLoading"
             @toggle="toggle"
-            @inspect="seatDetails.inspect"
           />
         </div>
       </section>
@@ -510,7 +512,6 @@ async function reserve() {
       >
         <FindPlaceFacts
           :place="place.data.value"
-          :now="now"
           class="max-md:-mx-5 max-md:px-5"
         />
       </div>
@@ -525,7 +526,6 @@ async function reserve() {
         :length="durationWords(choice.duration ?? 0)"
         :checkin-grace-minutes="policy.checkinGraceMinutes"
         :modify-cutoff-minutes="policy.modifyCutoffMinutes"
-        :now="now"
         :busy="reserving"
         @reserve="reserve"
       />
