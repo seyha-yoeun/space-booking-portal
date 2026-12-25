@@ -7,7 +7,11 @@ const notFound = computed(() => props.error.statusCode === 404)
 const session = useSession()
 const home = computed(() => (session.isStaff.value ? '/admin' : '/'))
 
-useHead({ title: notFound.value ? 'Page not found' : 'Something went wrong' })
+const colorMode = useColorMode()
+useHead({
+  title: notFound.value ? 'Page not found' : 'Something went wrong',
+  meta: [{ key: 'theme-color', name: 'theme-color', content: computed(() => (colorMode.value === 'dark' ? '#0B0B0C' : '#FFFFFF')) }],
+})
 </script>
 
 <template>
