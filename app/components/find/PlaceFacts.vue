@@ -4,9 +4,11 @@ import type { PlaceDetailResponse } from '#shared/types/api'
 import { CHECKIN_EARLY_MINUTES } from '#shared/domain'
 import { dayWords, durationWords, policyOf, weekHours } from './-format'
 
-const props = defineProps<{ place: PlaceDetailResponse, now: Date }>()
+const props = defineProps<{ place: PlaceDetailResponse }>()
 
-const hours = computed(() => weekHours(props.place, props.now))
+// Only "today" in the hours moves with time: a minute clock of its own, and the rows stay put between days.
+const now = useNow(60_000)
+const hours = useStableComputed(() => weekHours(props.place, now.value))
 const policy = computed(() => policyOf(props.place))
 const closures = computed(() => props.place.closures.slice(0, 5))
 </script>

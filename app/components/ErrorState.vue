@@ -16,11 +16,16 @@ defineEmits<{ retry: [] }>()
     class="flex flex-col items-center text-center"
     :class="compact ? 'gap-1 px-4 py-10' : 'gap-1.5 px-6 py-16'"
   >
-    <UIcon
-      name="i-lucide-circle-alert"
-      class="mb-2 text-error"
-      :class="compact ? 'size-5' : 'size-6'"
-    />
+    <span
+      class="mb-2.5 grid place-items-center rounded-full border border-error/30 text-error"
+      :class="compact ? 'size-9' : 'size-11'"
+      aria-hidden="true"
+    >
+      <UIcon
+        name="i-lucide-circle-alert"
+        :class="compact ? 'size-4' : 'size-5'"
+      />
+    </span>
     <p
       class="font-semibold text-highlighted"
       :class="compact ? 'text-[0.8125rem]' : 'text-[0.9375rem]'"

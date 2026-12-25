@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Nothing to show, said plainly. Quiet icon, one sentence, optional next step.
+ * Nothing to show, said plainly. Quiet icon in a hairline ring, one sentence,
+ * optional next step.
  * `compact` for console lists and side panels.
  */
 withDefaults(defineProps<{
@@ -16,12 +17,17 @@ withDefaults(defineProps<{
     class="flex flex-col items-center text-center"
     :class="compact ? 'gap-1 px-4 py-10' : 'gap-1.5 px-6 py-16'"
   >
-    <UIcon
+    <span
       v-if="icon"
-      :name="icon"
-      class="mb-2 text-muted"
-      :class="compact ? 'size-5' : 'size-6'"
-    />
+      class="mb-2.5 grid place-items-center rounded-full border border-accented text-muted"
+      :class="compact ? 'size-9' : 'size-11'"
+      aria-hidden="true"
+    >
+      <UIcon
+        :name="icon"
+        :class="compact ? 'size-4' : 'size-5'"
+      />
+    </span>
     <p
       class="font-semibold text-highlighted"
       :class="compact ? 'text-[0.8125rem]' : 'text-[0.9375rem]'"

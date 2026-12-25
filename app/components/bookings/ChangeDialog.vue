@@ -15,8 +15,10 @@ const props = defineProps<{
   label: string
   labels: string[]
   busy: boolean
-  now: Date
 }>()
+
+// Its own minute clock: the options move with the day, not with the pass's countdown.
+const now = useNow(60_000)
 
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ submit: [value: { startAt: string, endAt: string, scope: BookingScope }] }>()
@@ -38,13 +40,13 @@ const tz = computed(() => props.place.timezone)
 const multi = computed(() => props.labels.length > 1)
 const currentMinutes = computed(() => minutesBetween(props.booking.startAt, props.booking.endAt))
 
-const days = computed(() => dayOptions(props.place, props.now.getTime()))
+const days = useStableComputed(() => dayOptions(props.place, now.value.getTime()))
 const dayItems = computed(() => days.value.map(d => ({
   value: d.key,
   label: `${d.top === 'Today' || d.top === 'Tomorrow' ? d.top : `${d.top} ${d.bottom}`}${d.open ? '' : ` · ${d.reason ?? 'Closed'}`}`,
   disabled: !d.open,
 })))
-const starts = computed(() => (state.day ? startOptions(props.place, state.day, props.now.getTime()) : []))
+const starts = useStableComputed(() => (state.day ? startOptions(props.place, state.day, now.value.getTime()) : []))
 const durations = computed(() => (state.startAt ? durationOptions(props.place, state.startAt) : []))
 
 watch(open, (value) => {

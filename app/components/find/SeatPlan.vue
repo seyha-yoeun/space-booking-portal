@@ -2,23 +2,29 @@
 /**
  * The seat plan: areas side by side in one outlined container on tablet and
  * desktop (hairlines between columns, wrapping by width), stacked full-width
- * sections on a phone.
+ * sections on a phone. Each area gets only its own selection, as a string,
+ * so a click re-renders the area it happened in.
  */
 import type { PlanArea } from './-plan'
 
-defineProps<{
+const props = defineProps<{
   areas: PlanArea[]
   selected: readonly string[]
   locked: boolean
   filters: readonly string[]
-  details: Readonly<Record<string, string>>
   /** A new window is loading: keep the plan, quietly. */
   busy: boolean
 }>()
 
-defineEmits<{ toggle: [id: string], inspect: [id: string] }>()
+defineEmits<{ toggle: [id: string] }>()
 
 const desktop = useMediaQuery('(min-width: 768px)')
+
+/** Area key → its selected seat ids, comma-joined. */
+const selectedByArea = computed(() => {
+  const chosen = new Set(props.selected)
+  return new Map(props.areas.map(a => [a.key, a.seats.filter(s => chosen.has(s.id)).map(s => s.id).join(',')]))
+})
 </script>
 
 <template>
@@ -32,13 +38,11 @@ const desktop = useMediaQuery('(min-width: 768px)')
         v-for="a in areas"
         :key="a.key"
         :area="a"
-        :selected="selected"
+        :selected="selectedByArea.get(a.key) ?? ''"
         :locked="locked"
         :filters="filters"
-        :details="details"
         :size="desktop ? 'md' : 'sm'"
         @toggle="$emit('toggle', $event)"
-        @inspect="$emit('inspect', $event)"
       />
     </div>
   </div>

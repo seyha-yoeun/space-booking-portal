@@ -10,7 +10,7 @@ const props = withDefaults(defineProps<{ dense?: boolean }>(), { dense: false })
 
 const confirm = useConfirm()
 const { busy, run } = useAction()
-const { data, error, status, pending, refresh } = useLoader(() => api.libraryLink.get())
+const { data, error, status, pending, refresh } = useLoader(() => api.libraryLink.get(), { revalidateOnActivate: true })
 const notLinked = computed(() => status.value === 404)
 const size = computed(() => (props.dense ? 'md' : 'lg'))
 

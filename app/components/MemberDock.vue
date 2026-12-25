@@ -2,7 +2,9 @@
 /**
  * The ink bar at the bottom of the member app that carries the current choice
  * and the one action ("W2, W3 · Sat 5 Dec · 14:00–16:00 · Reserve 2 seats →").
- * Always ink, in either theme. Covers the phone tab bar while shown.
+ * Ink in light mode; in dark mode a raised panel with a top hairline, so it
+ * still reads as a separate surface on the near-black page. White text and the
+ * white action in both. Covers the phone tab bar while shown.
  *
  *   <MemberDock :show="selected.length > 0">
  *     <template #summary>…</template>   seat labels (mono) + one line
@@ -15,14 +17,14 @@ defineProps<{ show: boolean }>()
 
 <template>
   <Transition
-    enter-active-class="transition duration-200 ease-out"
+    enter-active-class="transition-transform duration-250 ease-standard"
     enter-from-class="translate-y-full"
-    leave-active-class="transition duration-150 ease-in"
+    leave-active-class="transition-transform duration-150 ease-out"
     leave-to-class="translate-y-full"
   >
     <div
       v-if="show"
-      class="fixed inset-x-0 bottom-0 z-40 bg-ink text-white"
+      class="fixed inset-x-0 bottom-0 z-40 border-t border-(--sb-dock-line) bg-(--sb-dock-bg) text-white"
       role="region"
       aria-label="Your selection"
     >
@@ -32,10 +34,10 @@ defineProps<{ show: boolean }>()
         </div>
         <template v-if="$slots.facts">
           <span
-            class="hidden h-9 w-px bg-[#2A2A2A] md:block"
+            class="hidden h-9 w-px bg-(--sb-dock-rule) md:block"
             aria-hidden="true"
           />
-          <div class="hidden min-w-0 flex-1 flex-col gap-1 text-[0.8125rem] text-[#BDBDBD] md:flex">
+          <div class="hidden min-w-0 flex-1 flex-col gap-1 text-[0.8125rem] text-(--sb-dock-text-2) md:flex">
             <slot name="facts" />
           </div>
         </template>

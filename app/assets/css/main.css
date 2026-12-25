@@ -5,6 +5,9 @@
   appears only when something has a booking state. Members get a light, airy
   app with one decision per row; staff get a dark, dense console grouped by
   what needs doing now. Same typeface, same words, same states.
+
+  Members choose light, dark or system (shell/ThemeToggle); dark uses the
+  console palette below. The console is always dark (forced per route).
 */
 @import "tailwindcss";
 @import "@nuxt/ui";
@@ -35,6 +38,9 @@
   --text-caption: 0.75rem;          /* 12 / 16                labels above values */
   --text-caption--line-height: 1rem;
 
+  /* Motion: 150–250 ms, transform and opacity, no bounce (utilities: ease-standard, duration-*). */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
   /* Raw palette, for the few places that must not follow the theme (e.g. the member dock is always ink). */
   --color-ink: #0A0A0A;
   --color-ink-2: #525252;
@@ -62,12 +68,16 @@
   --color-state-missed: var(--sb-state-missed);
   --color-state-ended: var(--sb-state-ended);
   --color-free: var(--sb-free);
+  /* Outline of interactive controls (inputs, outline buttons, free seats): a step stronger than container hairlines. */
+  --color-control: var(--sb-control);
+  --color-control-hover: var(--sb-control-hover);
 }
 
 /* ── Member app: light ─────────────────────────────────────────────────── */
 :root {
   --ui-radius: 0.25rem;           /* rounded-md = 6 px controls, rounded-lg = 8 px containers */
-  --ui-header-height: 3.5rem;
+  /* Member top bar: 48 px on phones, 56 px from md. Sticky things inside pages sit below it: top-(--ui-header-height). */
+  --ui-header-height: 3rem;
 
   /* Ink is the primary colour: buttons and selection are black. */
   --ui-primary: #0A0A0A;
@@ -96,6 +106,11 @@
   --ui-border-accented: #D9D9D9;  /* control and container outlines */
   --ui-border-inverted: #0A0A0A;
 
+  --sb-control: #CFCFCF;
+  --sb-control-hover: #A3A3A3;
+  /* Booked seats and closed time. */
+  --sb-hatch: color-mix(in oklab, #B8B8B8 34%, transparent);
+
   /* State marks (dots, rings, bars): the exact board hex; graphics need 3:1, all pass. */
   --sb-state-reserved: #2F6FEB;
   --sb-state-active: #18995A;
@@ -106,9 +121,18 @@
 
   --sb-focus-halo: rgb(10 10 10 / 0.08);
   --sb-overlay-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.18), 0 2px 6px -2px rgb(0 0 0 / 0.06);
+  /* The member dock: ink in light mode; a raised panel with a top hairline in dark mode. */
+  --sb-dock-bg: #0A0A0A;
+  --sb-dock-line: transparent;
+  --sb-dock-text-2: #BDBDBD;
+  --sb-dock-rule: #2A2A2A;
 }
 
-/* ── Staff console: dark ───────────────────────────────────────────────── */
+@media (min-width: 48rem) {
+  :root { --ui-header-height: 3.5rem; }
+}
+
+/* ── Dark: the staff console, and the member app in dark mode ──────────── */
 .dark {
   --ui-primary: #EDEDEF;
   --ui-secondary: #A1A1A8;
@@ -135,6 +159,10 @@
   --ui-border-accented: #2A2A30;
   --ui-border-inverted: #EDEDEF;
 
+  --sb-control: #34343B;
+  --sb-control-hover: #55555E;
+  --sb-hatch: rgb(255 255 255 / 0.075);
+
   --sb-state-reserved: #6A9EFF;
   --sb-state-active: #3DD68C;
   --sb-state-overdue: #FF6B70;
@@ -144,12 +172,23 @@
 
   --sb-focus-halo: rgb(237 237 239 / 0.12);
   --sb-overlay-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px #2A2A30;
+  --sb-dock-bg: #16161A;
+  --sb-dock-line: #2A2A30;
+  --sb-dock-text-2: #A1A1A8;
+  --sb-dock-rule: #2A2A30;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+    background: var(--ui-bg);
+    color-scheme: light;
+    /* Anchors and scrollIntoView land below the sticky member header. */
+    scroll-padding-top: calc(var(--ui-header-height) + 1rem);
+  }
+  html.dark {
+    color-scheme: dark;
   }
   /* Seats, times and ids are set in Geist Mono with tabular figures and no slashed zero. */
   .font-mono, code, kbd, samp {
@@ -172,12 +211,36 @@
 
 /* The hatch drawn on booked seats and closed time: a plan, not a picture. */
 @utility hatch {
-  background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in oklab, var(--ui-text-dimmed) 28%, transparent) 5px 6px);
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--sb-hatch) 5px 6px);
 }
 
 /* Space for the iOS home indicator under fixed bottom bars. */
 @utility pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+
+/* ── Page transitions (app.pageTransition = { name: 'page', mode: 'out-in' }) ──
+   A quick fade everywhere; on phones, switching tabs also slides 8 px in the
+   direction of the tab (the member layout sets html[data-nav-dir]). */
+.page-enter-active {
+  transition: opacity 200ms var(--ease-standard), transform 200ms var(--ease-standard);
+}
+.page-leave-active {
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+}
+@media (max-width: 47.99rem) {
+  html[data-nav-dir="forward"] .page-enter-from,
+  html[data-nav-dir="back"] .page-leave-to {
+    transform: translateX(8px);
+  }
+  html[data-nav-dir="back"] .page-enter-from,
+  html[data-nav-dir="forward"] .page-leave-to {
+    transform: translateX(-8px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

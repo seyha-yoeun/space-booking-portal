@@ -18,18 +18,19 @@ const props = defineProps<{
   length: string
   checkinGraceMinutes: number
   modifyCutoffMinutes: number
-  now: Date
   busy: boolean
 }>()
 
 defineEmits<{ reserve: [] }>()
 
+const now = useNow(60_000)
+
 const start = computed(() => new Date(props.startAt).getTime())
 const checkInFrom = computed(() => new Date(start.value - CHECKIN_EARLY_MINUTES * MINUTE).toISOString())
 const checkInTo = computed(() => new Date(start.value + props.checkinGraceMinutes * MINUTE).toISOString())
-const checkInOpen = computed(() => props.now.toISOString() >= checkInFrom.value)
+const checkInOpen = computed(() => now.value.toISOString() >= checkInFrom.value)
 const cutoff = computed(() => new Date(start.value - props.modifyCutoffMinutes * MINUTE))
-const cutoffPassed = computed(() => props.now >= cutoff.value)
+const cutoffPassed = computed(() => now.value >= cutoff.value)
 const count = computed(() => props.labels.length)
 </script>
 
@@ -39,7 +40,7 @@ const count = computed(() => props.labels.length)
       <p class="truncate font-mono text-lg font-medium tracking-[-0.02em] md:text-xl">
         {{ joinLabels(labels) }}
       </p>
-      <p class="mt-0.5 truncate text-xs text-[#A3A3A3] md:text-[0.8125rem]">
+      <p class="mt-0.5 truncate text-xs text-ink-4 md:text-[0.8125rem]">
         {{ day }} · <TimeRange
           :start="startAt"
           :end="endAt"

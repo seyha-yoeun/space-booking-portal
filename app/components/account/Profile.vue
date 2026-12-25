@@ -20,7 +20,12 @@ function reset() {
   fields.name = props.profile.name
   fields.avatarUrl = props.profile.avatarUrl ?? ''
 }
-watch(() => props.profile, reset, { immediate: true })
+// A fresh profile (after saving, or a quiet refresh when the tab comes back)
+// fills the fields, unless the member has edits in progress.
+watch(() => props.profile, (_, before) => {
+  const untouched = !before || (fields.name.trim() === before.name && fields.avatarUrl.trim() === (before.avatarUrl ?? ''))
+  if (untouched) reset()
+}, { immediate: true })
 
 const dirty = computed(() => fields.name.trim() !== props.profile.name || fields.avatarUrl.trim() !== (props.profile.avatarUrl ?? ''))
 const preview = computed(() => (/^https:\/\/\S+$/.test(fields.avatarUrl.trim()) ? fields.avatarUrl.trim() : null))

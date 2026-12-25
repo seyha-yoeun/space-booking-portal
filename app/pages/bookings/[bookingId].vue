@@ -5,6 +5,12 @@
  * check-out QR, and Extend · Change · Cancel as the rules allow. The
  * attendance status is polled (every 10 s while a code is shown, else 30 s)
  * so the screen moves on by itself when the desk scans the code.
+ *
+ * Rendering is scoped: the countdown clock lives in <BookingsPassState>; this
+ * page reads the time only through `phase`, `rules` and `codeSoon`, which
+ * keep their value between ticks, so it re-renders when the state changes.
+ * A poll updates the live status alone; a mutation puts the bookings it
+ * returns on screen at once, then the page revalidates quietly.
  */
 import { useIntervalFn } from '@vueuse/core'
 import type {
@@ -36,7 +42,7 @@ interface Pass {
 
 // The booking decides the page (404 → not found). The rest only adds detail,
 // so a failure there falls back: no address, the default policy, no history.
-const { data, error, status: loadStatus, pending, refresh } = useLoader<Pass>(async () => {
+const { data, error, status: loadStatus, pending, refresh, revalidate, mutate } = useLoader<Pass>(async () => {
   const booking = await api.bookings.get(id.value)
   const [place, group, status, seat, activity] = await Promise.all([
     api.places.get(booking.seat.placeId).catch(() => null),
@@ -70,6 +76,9 @@ const window = computed<CheckInWindow | null>(() => {
 const phase = computed<Phase | null>(() =>
   booking.value && window.value && status.value ? phaseOf(status.value, booking.value.endAt, window.value, now.value.getTime()) : null)
 const finished = computed(() => phase.value === 'completed' || phase.value === 'cancelled' || phase.value === 'expired')
+
+/** The check-in code shows within the hour before check-in opens: until then, a quiet placeholder. */
+const codeSoon = computed(() => phase.value === 'upcoming' && !!window.value && window.value.opensAt - now.value.getTime() < HOUR)
 
 const together = computed(() => (booking.value ? togetherWith(booking.value, data.value?.group ?? []) : []))
 const others = computed(() => (data.value?.group ?? []).filter(b => !together.value.some(t => t.id === b.id)))
@@ -144,7 +153,8 @@ async function poll() {
     if (next.status !== b.status) {
       const note = ANNOUNCE[next.status]
       if (note) toast.add({ ...note, icon: 'i-lucide-info' })
-      await refresh()
+      // The new status is on screen already (live); fetch the rest (history, group) quietly.
+      await revalidate(true)
     }
   }
   catch {
@@ -156,10 +166,26 @@ const { pause, resume } = useIntervalFn(poll, computed(() => (qrPurpose.value ? 
 watch([booking, finished], () => (booking.value && !finished.value ? resume() : pause()), { immediate: true })
 
 // ── Actions ───────────────────────────────────────────────────────────────
-const rules = computed(() => (booking.value && status.value ? passRules(booking.value, status.value, place.value, now.value) : null))
+const rules = useStableComputed(() => (booking.value && status.value ? passRules(booking.value, status.value, place.value, now.value) : null))
 const showActions = computed(() => phase.value === 'upcoming' || phase.value === 'checkin' || phase.value === 'in')
 const extendOpen = ref(false)
 const changeOpen = ref(false)
+
+/** Show the bookings a mutation returned right away (same ids, new state), before the quiet refetch. */
+function applyBookings(updated: BookingResponse[]) {
+  const byId = new Map(updated.map(b => [b.id, b]))
+  mutate((d) => {
+    const pass = d!
+    const booking = byId.get(pass.booking.id) ?? pass.booking
+    return {
+      ...pass,
+      booking,
+      group: pass.group.map(b => byId.get(b.id) ?? b),
+      // The polled status describes the old state; drop it so the booking's own status shows.
+      status: byId.has(pass.booking.id) ? null : pass.status,
+    }
+  })
+}
 
 function joinLabels(list: string[]) {
   return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0] ?? ''
@@ -172,8 +198,11 @@ async function onExtend(value: { endAt: string, scope: BookingScope }) {
     success: `Extended to ${fmtTime(value.endAt, tz.value)}`,
     error: 'Couldn’t extend',
   })
-  if (done) extendOpen.value = false
-  await refresh()
+  if (done) {
+    extendOpen.value = false
+    applyBookings(done.bookings)
+  }
+  await revalidate(true)
 }
 
 async function onChange(value: { startAt: string, endAt: string, scope: BookingScope }) {
@@ -186,9 +215,10 @@ async function onChange(value: { startAt: string, endAt: string, scope: BookingS
   })
   if (done) {
     changeOpen.value = false
+    applyBookings(done.bookings)
     qrNonce.value++
   }
-  await refresh()
+  await revalidate(true)
 }
 
 async function onCancel(scope: BookingScope) {
@@ -205,11 +235,12 @@ async function onCancel(scope: BookingScope) {
     reason: { label: 'Reason', placeholder: 'Let the place know why' },
   })
   if (!answer) return
-  await run(() => api.bookings.cancel(b.id, answer.reason || undefined, scope), {
+  const done = await run(() => api.bookings.cancel(b.id, answer.reason || undefined, scope), {
     success: seats.length > 1 ? 'Seats cancelled' : 'Booking cancelled',
     error: 'Couldn’t cancel',
   })
-  await refresh()
+  if (done) applyBookings(done.bookings)
+  await revalidate(true)
 }
 
 // ── History ───────────────────────────────────────────────────────────────
@@ -268,7 +299,6 @@ const cancelledBy = computed(() =>
         :bookings="together"
         :place="place"
         :area="data.area"
-        :now="now"
       />
 
       <div class="mt-4">
@@ -307,12 +337,11 @@ const cancelledBy = computed(() =>
           :window="window"
           :policy="policy"
           :checked-in-at="live?.checkedInAt ?? booking.checkedInAt"
-          :now="now"
         />
       </div>
 
       <div
-        v-if="phase === 'upcoming' && window.opensAt - now.getTime() < HOUR"
+        v-if="codeSoon"
         class="mx-auto mt-4 flex size-[214px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-accented p-6 text-center"
       >
         <UIcon
@@ -379,7 +408,6 @@ const cancelledBy = computed(() =>
         :label="booking.seat.label"
         :labels="labels"
         :busy="busy"
-        :now="now"
         @submit="onChange"
       />
     </template>

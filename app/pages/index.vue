@@ -1,21 +1,27 @@
 <script setup lang="ts">
 /**
  * Member home: find a place to book. Search and type live in the URL
- * (?q=&type=&page=). Opening hours are only in each place's detail, so the
- * rows render first and fill in their hours as the details arrive.
+ * (?q=&type=&page=). Places open now come first, then by their next opening,
+ * then the rest; opening hours are only in each place's detail, so the list
+ * loads with the details (cached for a few minutes) and sorts once.
+ *
+ * A kept-alive tab: switching away and back keeps the list and the scroll
+ * position, and refreshes quietly when the data is older than 30 s.
  */
 import { watchDebounced } from '@vueuse/core'
-import type { PlaceDetailResponse, PlaceType } from '#shared/types/api'
+import type { BookingPolicy, PlaceDetailResponse, PlaceType } from '#shared/types/api'
 import { api } from '~/api'
-import { PLACE_TYPE_PLURAL } from '~/components/find/-format'
+import { mostUrgent, policyOf } from '~/components/bookings/-booking'
+import { PLACE_TYPE_PLURAL, placeOrderKey } from '~/components/find/-format'
 
-definePageMeta({ access: 'member' })
+definePageMeta({ access: 'member', keepalive: true, scrollToTop: false })
 useHead({ title: 'Find a seat' })
+useTabScroll()
 
 const LIMIT = 20
+const DETAIL_FRESH_MS = 5 * MINUTE
 const route = useRoute()
 const router = useRouter()
-const now = useNow(60_000)
 
 const PLACE_TYPES = Object.keys(PLACE_TYPE_PLURAL) as PlaceType[]
 const first = (v: unknown) => (Array.isArray(v) ? v[0] : v)
@@ -51,25 +57,64 @@ const filterType = computed({
   set: (v: PlaceType | undefined) => setQuery({ type: v, page: undefined }),
 })
 
-const places = useLoader(
-  () => api.places.list({ search: q.value || undefined, type: type.value, page: page.value, limit: LIMIT }),
-  { watch: [q, type, page] },
-)
-
-// Details (hours) per place: undefined while loading, null when it failed.
-const details = ref<Record<string, PlaceDetailResponse | null>>({})
-watch(() => places.data.value?.items, (items) => {
-  for (const p of items ?? []) {
-    if (p.id in details.value) continue
-    api.places.get(p.id).then(
-      (d) => { details.value = { ...details.value, [p.id]: d } },
-      () => { details.value = { ...details.value, [p.id]: null } },
-    )
+// Place details (hours, policy), shared by the list and the next-booking row.
+// A failed detail is not cached: the row shows no hours and the next load asks again.
+const detailCache = new Map<string, { at: number, detail: PlaceDetailResponse }>()
+async function detailOf(id: string): Promise<PlaceDetailResponse | null> {
+  const hit = detailCache.get(id)
+  if (hit && Date.now() - hit.at < DETAIL_FRESH_MS) return hit.detail
+  try {
+    const detail = await api.places.get(id)
+    detailCache.set(id, { at: Date.now(), detail })
+    return detail
   }
+  catch {
+    return null
+  }
+}
+
+const places = useLoader(async () => {
+  const result = await api.places.list({ search: q.value || undefined, type: type.value, page: page.value, limit: LIMIT })
+  const details = await Promise.all(result.items.map(p => detailOf(p.id)))
+  return { result, details: new Map(result.items.map((p, i) => [p.id, details[i] ?? null])) }
+}, { watch: [q, type, page], revalidateOnActivate: true })
+
+// The order depends on the time, but only changes when a place opens or
+// closes: the minute tick re-sorts ids and keeps the same array otherwise,
+// so neither the list nor its rows re-render.
+const clock = useNow(60_000)
+const order = useStableComputed(() => {
+  const d = places.data.value
+  if (!d) return []
+  const t = clock.value.getTime()
+  return d.result.items
+    .map(p => ({ id: p.id, name: p.name, ...placeOrderKey(d.details.get(p.id), t) }))
+    .sort((a, b) => a.group - b.group || a.at - b.at || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
+    .map(x => x.id)
+}, sameItems)
+const rows = computed(() => {
+  const d = places.data.value
+  if (!d) return []
+  const byId = new Map(d.result.items.map(p => [p.id, p]))
+  return order.value.map(id => ({ place: byId.get(id)!, detail: d.details.get(id) ?? null }))
 })
 
-const upcoming = useLoader(() => api.bookings.upcoming({ limit: 1 }))
-const next = computed(() => upcoming.data.value?.items[0] ?? null)
+// Your next booking: the most urgent one (check out → in your seat → check in → soonest).
+const upcoming = useLoader(async () => {
+  const result = await api.bookings.upcoming({ limit: 20 })
+  const ids = [...new Set(result.items.map(b => b.seat.placeId))]
+  const details = await Promise.all(ids.map(detailOf))
+  return { items: result.items, policies: new Map(ids.map((id, i) => [id, policyOf(details[i])])) }
+}, { revalidateOnActivate: true })
+const nextBooking = useStableComputed(() => {
+  const d = upcoming.data.value
+  if (!d) return null
+  const policyFor = (placeId: string): BookingPolicy => d.policies.get(placeId) ?? policyOf(null)
+  const b = mostUrgent(d.items, policyFor, clock.value.getTime())
+  return b ? { booking: b, policy: policyFor(b.seat.placeId) } : null
+}, (a, b) => a?.booking === b?.booking && a?.policy === b?.policy)
+
+const refreshing = computed(() => places.refreshing.value || upcoming.refreshing.value)
 
 const filtered = computed(() => !!q.value || !!type.value)
 function clearFilters() {
@@ -81,18 +126,26 @@ function clearFilters() {
 <template>
   <div>
     <PageHeader title="Find a seat">
+      <template #title>
+        Find a seat<UIcon
+          v-if="refreshing"
+          name="i-lucide-loader-circle"
+          class="ml-3 size-4 align-middle text-muted motion-safe:animate-spin md:size-5"
+          aria-hidden="true"
+        />
+      </template>
       <template #meta>
         <span>Libraries, cafés and coworking places you can book</span>
       </template>
     </PageHeader>
 
     <div
-      v-if="next"
+      v-if="nextBooking"
       class="mt-5 border-y border-default md:mt-7"
     >
       <FindUpcomingRow
-        :booking="next"
-        :now="now"
+        :booking="nextBooking.booking"
+        :policy="nextBooking.policy"
       />
     </div>
 
@@ -128,6 +181,7 @@ function clearFilters() {
     <section
       class="mt-6 md:mt-8"
       aria-label="Places"
+      :aria-busy="places.pending.value || places.refreshing.value"
     >
       <div
         v-if="places.pending.value && !places.data.value"
@@ -147,7 +201,7 @@ function clearFilters() {
       </div>
       <template v-else-if="places.data.value">
         <div
-          v-if="!places.data.value.items.length"
+          v-if="!rows.length"
           class="border-y border-default"
         >
           <EmptyState
@@ -176,22 +230,20 @@ function clearFilters() {
           <ul
             class="border-t border-default transition-opacity duration-150"
             :class="places.pending.value ? 'opacity-60' : ''"
-            :aria-busy="places.pending.value"
           >
             <FindPlaceRow
-              v-for="p in places.data.value.items"
-              :key="p.id"
-              :place="p"
-              :detail="details[p.id]"
-              :now="now"
+              v-for="r in rows"
+              :key="r.place.id"
+              :place="r.place"
+              :detail="r.detail"
             />
           </ul>
           <ListPager
             class="mt-4"
             size="lg"
-            :page="places.data.value.page"
-            :limit="places.data.value.limit"
-            :total="places.data.value.total"
+            :page="places.data.value.result.page"
+            :limit="places.data.value.result.limit"
+            :total="places.data.value.result.total"
             @update:page="setQuery({ page: $event > 1 ? $event : undefined })"
           />
         </template>

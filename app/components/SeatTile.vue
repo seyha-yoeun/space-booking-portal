@@ -3,9 +3,9 @@
  * A seat on the plan: the only drawn object in Concept A.
  * 56 × 56 (md, desktop), 52 × 52 (sm, phone), 40 × 40 (xs, dense staff maps); radius 6.
  *
- *  free      white, strong hairline, ink label; hover = ink outline
- *  selected  ink fill, white label (aria-pressed)
- *  booked    grey fill with a faint hatch, dimmed label, not interactive
+ *  free      page colour, control outline, ink label; hover = ink outline
+ *  selected  inverted fill (ink in light, near-white in dark), inverted label (aria-pressed)
+ *  booked    raised grey fill with a hatch, dimmed label, not interactive
  *  off       dashed outline, dimmed label, wrench: out of service
  */
 import type { SeatFeatures } from '#shared/types/api'
@@ -55,15 +55,15 @@ const sizeClass = computed(() => ({
 const stateClass = computed(() => {
   switch (props.state) {
     case 'selected':
-      return 'bg-inverted text-inverted border-inverted'
+      return 'bg-inverted text-inverted border-inverted active:scale-[0.96]'
     case 'booked':
       return 'bg-elevated border-transparent text-dimmed hatch'
     case 'off':
-      return 'bg-default border-dashed border-accented text-dimmed'
+      return 'bg-default border-dashed border-control text-dimmed'
     default:
       return props.locked
-        ? 'bg-default border-accented text-default'
-        : 'bg-default border-accented text-default hover:border-inverted hover:shadow-[0_0_0_1px_var(--ui-border-inverted)]'
+        ? 'bg-default border-control text-default'
+        : 'bg-default border-control text-default hover:border-inverted hover:shadow-[0_0_0_1px_var(--ui-border-inverted)] active:scale-[0.96]'
   }
 })
 </script>
@@ -77,7 +77,7 @@ const stateClass = computed(() => {
   >
     <button
       type="button"
-      class="relative flex flex-none flex-col items-center justify-center overflow-hidden rounded-md border font-mono font-medium leading-none tracking-[-0.02em] transition-[background-color,border-color,box-shadow,color] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2"
+      class="relative flex flex-none flex-col items-center justify-center overflow-hidden rounded-md border font-mono font-medium leading-none tracking-[-0.02em] transition-[background-color,border-color,box-shadow,color,transform] duration-150 ease-out select-none focus-visible:outline-2 focus-visible:outline-offset-2"
       :class="[sizeClass, stateClass, interactive ? 'cursor-pointer' : 'cursor-default']"
       :aria-pressed="state === 'selected' || state === 'free' ? state === 'selected' : undefined"
       :aria-disabled="!interactive || undefined"
