@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
 
     <main
       id="main"
-      class="mx-auto w-full max-w-[1200px] flex-1 px-5 pt-2 pb-28 md:px-10 md:pt-9 md:pb-24 xl:px-0"
+      class="mx-auto w-full max-w-[1200px] flex-1 px-5 pt-4 pb-28 md:px-10 md:pt-9 md:pb-24 xl:px-0"
     >
       <slot />
     </main>
