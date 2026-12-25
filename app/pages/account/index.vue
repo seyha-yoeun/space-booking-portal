@@ -25,6 +25,12 @@ const session = useSession()
         >·</span>
         <span class="break-all">{{ session.user.value.email }}</span>
       </template>
+      <template #aside>
+        <div class="flex flex-col items-end gap-2">
+          <span class="text-caption text-muted">Theme</span>
+          <ShellThemeToggle />
+        </div>
+      </template>
       <template #actions>
         <UButton
           color="neutral"

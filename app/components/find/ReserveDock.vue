@@ -40,7 +40,7 @@ const count = computed(() => props.labels.length)
       <p class="truncate font-mono text-lg font-medium tracking-[-0.02em] md:text-xl">
         {{ joinLabels(labels) }}
       </p>
-      <p class="mt-0.5 truncate text-xs text-ink-4 md:text-[0.8125rem]">
+      <p class="mt-0.5 truncate text-xs text-(--sb-dock-text-2) md:text-[0.8125rem]">
         {{ day }} · <TimeRange
           :start="startAt"
           :end="endAt"

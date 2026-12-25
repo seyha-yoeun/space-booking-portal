@@ -48,7 +48,7 @@ onBeforeUnmount(() => {
   <nav
     aria-label="Account sections"
     class="sticky"
-    :class="dense ? 'top-6' : 'top-8'"
+    :class="dense ? 'top-6' : 'top-[calc(var(--ui-header-height)+2rem)]'"
   >
     <ul class="flex flex-col border-l border-default">
       <li

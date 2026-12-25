@@ -14,6 +14,7 @@ import { ALERT_FILTERS, groupAlerts, groupByDay, isUnread, isUpcoming, matchesFi
 import { useFeed } from '~/components/alerts/-feed'
 
 definePageMeta({ access: 'member', keepalive: true, scrollToTop: false })
+useTabScroll()
 useHead({ title: 'Alerts' })
 
 type Tab = 'alerts' | 'activity'
